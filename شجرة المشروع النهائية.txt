@@ -1,0 +1,10 @@
+project-root/
+├── main.js                        (معدل: يدير النافذة الرئيسية و preload)
+├── preload.js                     (جديد: يوفر واجهة آمنة للمنطقة العازلة)
+├── package.json                   (معدل: إضافة scripts و dependencies)
+├── package-lock.json              (موجود)
+├── index.html                     (معدل: واجهة رئيسية + تكامل HRMS)
+├── Portal.html                    (معدل: بوابة الموظفين مع خدمات مشتركة)
+├── shared/
+│   └── shared.js                  (جديد: خدمات مشتركة: Auth, DataStore, EventBus)
+└── (ملفات أخرى كالسابق)

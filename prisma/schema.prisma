@@ -1,0 +1,86 @@
+// prisma/schema.prisma
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./hrms_enterprise.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Employee {
+  id           Int           @id @default(autoincrement())
+  code         String        @unique
+  name         String
+  dept         String
+  position     String
+  joinDate     String
+  phone        String?
+  email        String?
+  baseSalary   Float
+  allowances   Float         @default(0)
+  leaveBalance Int           @default(30)
+  usedLeaves   Int           @default(0)
+  status       String        @default("نشط")
+  
+  // العلاقات (Relations)
+  attendances  Attendance[]
+  leaves       Leave[]
+  performances Performance[]
+  requests     Request[]
+}
+
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  employee  Employee @relation(fields: [empId], references: [id])
+  empId     Int
+  date      String
+  checkIn   String
+  checkOut  String?
+  method    String
+  location  String
+  status    String   @default("حاضر")
+}
+
+model Leave {
+  id          Int      @id @default(autoincrement())
+  employee    Employee @relation(fields: [empId], references: [id])
+  empId       Int
+  type        String
+  startDate   String
+  endDate     String
+  days        Int
+  reason      String
+  status      String   @default("معلقة")
+  approver    String?
+  source      String
+  appliedDate String
+}
+
+model Performance {
+  id           Int      @id @default(autoincrement())
+  employee     Employee @relation(fields: [empId], references: [id])
+  empId        Int
+  quarter      String
+  score        Int
+  rating       String
+  reviewer     String
+  strengths    String?
+  improvements String?
+  date         String
+}
+
+model Request {
+  id          Int      @id @default(autoincrement())
+  employee    Employee @relation(fields: [empId], references: [id])
+  empId       Int
+  type        String
+  details     String
+  date        String
+  status      String   @default("معلقة")
+  read        Boolean  @default(false)
+  source      String
+  processedBy String?
+  processedAt String?
+}

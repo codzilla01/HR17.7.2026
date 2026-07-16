@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>HRMS Pro v6.1 | نظام إدارة الموارد البشرية المتكامل + Mr.HR</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+    </script>
+    <style>
+        :root {
+            --primary-text: #1e293b;
+            --primary-blue: #2563eb;
+            --primary-blue-dark: #1d4ed8;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-active: #f1f5f9;
+            --border: #e2e8f0;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --success: #10b981;
+            --success-light: #ecfdf5;
+            --danger: #ef4444;
+            --danger-light: #fef2f2;
+            --warning: #f59e0b;
+            --warning-light: #fffbeb;
+            --radius: 8px;
+            --radius-lg: 12px;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.02);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.04);
+            --sidebar-width: 280px;
+            --font-family: 'Tajawal', 'Segoe UI', 'IBM Plex Sans Arabic', Tahoma, sans-serif;
+            --transition: 0.2s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-body);
+            color: var(--primary-text);
+            line-height: 1.6;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: var(--bg-body);
+            padding: 20px;
+        }
+        .login-bg-pattern { display: none; } /* Removed decorative background */
+
+        .login-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 48px 40px;
+            width: 460px;
+            max-width: 95vw;
+            border: 1px solid var(--border);
+            position: relative;
+            z-index: 1;
+        }
+        .login-logo { text-align: center; margin-bottom: 28px; }
+        .login-logo .icon {
+            width: 68px;
+            height: 68px;
+            background: var(--primary-text);
+            border-radius: var(--radius-lg);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: #fff;
+            margin-bottom: 16px;
+        }
+        .login-logo h2 { font-size: 22px; color: var(--primary-text); margin: 0; font-weight: 700; }
+        .login-logo p { color: var(--gray-500); font-size: 14px; margin-top: 4px; }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; color: var(--gray-700); font-size: 13px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 14px;
+            transition: var(--transition);
+            font-family: inherit;
+            background: var(--bg-card);
+            color: var(--primary-text);
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.05);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 22px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+            white-space: nowrap;
+            position: relative;
+        }
+        .btn:active { transform: scale(.97); }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: #fff;
+            width: 100%;
+            padding: 14px;
+            font-size: 15px;
+            border: 1px solid transparent;
+        }
+        .btn-primary:hover { background: var(--primary-blue-dark); }
+
+        .btn-sm { padding: 8px 15px; font-size: 12px; width: auto; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-warning { background: var(--warning); color: #000; }
+        .btn-warning:hover { background: #d97706; }
+        .btn-info { background: var(--primary-blue); color: #fff; }
+        .btn-info:hover { background: var(--primary-blue-dark); }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--gray-600);
+        }
+        .btn-outline:hover { background: var(--bg-active); border-color: var(--gray-400); }
+        .btn-teal { background: #0d9488; color: #fff; }
+        .btn-teal:hover { background: #0f766e; }
+
+        .login-error { color: var(--danger); font-size: 13px; text-align: center; margin-top: 8px; display: none; font-weight: 500; }
+        .login-error.show { display: block; }
+        .login-hint {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: var(--gray-400);
+            background: var(--bg-active);
+            padding: 12px;
+            border-radius: var(--radius);
+            border: 1px dashed var(--border);
+        }
+        .login-hint strong { color: var(--primary-blue); }
+
+        .app-container { display: none; min-height: 100vh; }
+        .app-container.active { display: flex; }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 99;
+        }
+        .sidebar-overlay.active { display: block; }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-card);
+            color: var(--primary-text);
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 100;
+            overflow-y: auto;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--border);
+        }
+        .sidebar::-webkit-scrollbar { width: 4px; }
+        .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        .sidebar-header {
+            padding: 22px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar-header .s-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--primary-text);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+            color: #fff;
+        }
+        .sidebar-header h3 { font-size: 15px; font-weight: 700; margin: 0; line-height: 1.3; color: var(--primary-text); }
+        .sidebar-header small { font-size: 10px; color: var(--gray-400); letter-spacing: 0.03em; }
+
+        .sidebar-nav { flex: 1; padding: 10px 0; }
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 20px;
+            color: var(--gray-600);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: var(--transition);
+            border-right: 3px solid transparent;
+            cursor: pointer;
+            margin: 2px 0;
+            border-radius: 0 var(--radius) var(--radius) 0;
+            margin-left: 8px;
+        }
+        .sidebar-nav a:hover {
+            background: var(--bg-active);
+            color: var(--primary-text);
+        }
+        .sidebar-nav a.active {
+            background: var(--bg-active);
+            color: var(--primary-text);
+            border-right-color: var(--primary-blue);
+            font-weight: 600;
+        }
+        .sidebar-nav a .nav-icon {
+            font-size: 18px;
+            width: 26px;
+            text-align: center;
+            color: var(--gray-400);
+        }
+        .sidebar-nav a.active .nav-icon { color: var(--primary-blue); }
+        .sidebar-nav a .notification-badge {
+            position: absolute;
+            top: 8px;
+            left: 16px;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            font-size: 11px;
+            color: var(--gray-400);
+        }
+        .sidebar-footer a { color: var(--primary-blue); text-decoration: none; transition: var(--transition-fast); }
+        .sidebar-footer a:hover { color: var(--primary-blue-dark); }
+
+        .main-content {
+            flex: 1;
+            margin-right: var(--sidebar-width);
+            padding: 32px;
+            min-height: 100vh;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .topbar h1 { font-size: 24px; font-weight: 700; color: var(--primary-text); }
+        .topbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-card);
+            padding: 8px 16px;
+            border-radius: 40px;
+            border: 1px solid var(--border);
+        }
+        .topbar .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--primary-text);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .btn-logout {
+            background: var(--danger-light);
+            color: var(--danger);
+            border: none;
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: var(--transition);
+        }
+        .btn-logout:hover { background: #fee2e2; }
+
+        .notification-center-btn {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+        .notification-center-btn:hover {
+            border-color: var(--primary-blue);
+            background: var(--bg-active);
+        }
+        .notification-center-btn .badge-count {
+            position: absolute;
+            top: -7px;
+            left: -7px;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(239, 68, 68, 0.2);
+        }
+        .session-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--success);
+            font-weight: 600;
+            margin-left: 12px;
+            background: var(--success-light);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .session-indicator .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+
+        .panel {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #fafbfc;
+        }
+        .panel-header h2 { font-size: 17px; font-weight: 700; margin: 0; color: var(--primary-text); }
+        .panel-body { padding: 24px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            background: var(--bg-card);
+        }
+        table th, table td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        table th {
+            background: #fafbfc;
+            font-weight: 600;
+            color: var(--gray-600);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        table tbody tr { transition: var(--transition-fast); }
+        table tbody tr:hover { background: var(--bg-active); }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+        .badge-success { background: var(--success-light); color: #059669; }
+        .badge-warning { background: var(--warning-light); color: #d97706; }
+        .badge-danger { background: var(--danger-light); color: #dc2626; }
+        .badge-info { background: #eef2ff; color: var(--primary-blue); }
+        .badge-purple { background: #f5f3ff; color: #6366f1; }
+        .badge-teal { background: #f0fdfa; color: #0d9488; }
+
+        .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+        .actions-cell button {
+            padding: 6px 10px;
+            font-size: 11px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        .actions-cell button:hover { background: var(--bg-active); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 26px;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        .stat-card:hover { border-color: var(--gray-400); }
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+            background: var(--bg-active);
+            color: var(--gray-500);
+        }
+        .stat-info h3 { font-size: 24px; font-weight: 700; margin: 0; line-height: 1; color: var(--primary-text); }
+        .stat-info p { color: var(--gray-500); margin: 4px 0 0; font-size: 12px; font-weight: 500; }
+
+        .chart-container { height: 300px; position: relative; width: 100%; }
+        .chart-container-lg { height: 350px; position: relative; width: 100%; }
+        .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .chart-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+        .chart-row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+
+        .report-hero-card {
+            background: var(--primary-text);
+            border-radius: var(--radius-lg);
+            padding: 28px 32px;
+            color: #fff;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+            border: 1px solid transparent;
+            position: relative;
+        }
+        .report-hero-card h2 { font-size: 22px; margin: 0; position: relative; z-index: 1; }
+        .report-hero-card .hero-stat { font-size: 34px; font-weight: 800; color: #a5b4fc; position: relative; z-index: 1; }
+
+        .report-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .report-summary-item {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 16px;
+            text-align: center;
+            border: 1px solid var(--border);
+            transition: var(--transition);
+        }
+        .report-summary-item:hover { border-color: var(--gray-400); }
+        .report-summary-item .rs-value { font-size: 24px; font-weight: 700; color: var(--primary-text); }
+        .report-summary-item .rs-label { font-size: 11px; color: var(--gray-500); margin-top: 2px; font-weight: 500; }
+
+        .salary-slip {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+        .salary-slip .total-net { font-size: 42px; font-weight: 800; color: var(--primary-blue); letter-spacing: -0.02em; }
+        .salary-breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .salary-item {
+            background: var(--bg-card);
+            padding: 16px;
+            border-radius: var(--radius);
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .salary-item h4 { font-size: 20px; margin: 4px 0; font-weight: 700; }
+        .salary-item p { font-size: 12px; color: var(--gray-500); margin: 0; font-weight: 500; }
+
+        .salary-filter-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+        .salary-filter-bar select, .salary-filter-bar input {
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-family: inherit;
+            transition: var(--transition);
+            flex: 1;
+            min-width: 120px;
+            background: var(--bg-card);
+        }
+        .salary-filter-bar select:focus, .salary-filter-bar input:focus {
+            border-color: var(--primary-blue);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.05);
+        }
+
+        .employee-salary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: var(--transition);
+            border-radius: var(--radius);
+            margin-bottom: 2px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .employee-salary-row:hover { background: var(--bg-active); }
+        .employee-salary-row .emp-name { font-weight: 600; }
+        .employee-salary-row .emp-net { font-weight: 700; color: var(--primary-blue); font-size: 16px; }
+
+        .performance-score-circle {
+            width: 140px; height: 140px; border-radius: 50%;
+            background: conic-gradient(#10b981 0deg, #10b981 330deg, #e2e8f0 330deg, #e2e8f0 360deg);
+            display: flex; align-items: center; justify-content: center; position: relative; margin: 0 auto;
+        }
+        .performance-score-inner {
+            width: 108px; height: 108px; border-radius: 50%;
+            background: var(--bg-card);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 34px; font-weight: 800; color: #10b981;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04);
+        }
+        .performance-review-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-right: 4px solid var(--primary-blue);
+            margin-bottom: 12px;
+            transition: var(--transition);
+        }
+        .performance-review-card:hover { border-color: var(--gray-400); }
+
+        .progress-bar { width: 100%; height: 8px; background: var(--border); border-radius: 10px; overflow: hidden; margin-top: 6px; }
+        .progress-fill { height: 100%; border-radius: 10px; transition: width 0.4s ease; }
+        .progress-fill.high { background: var(--success); }
+        .progress-fill.medium { background: var(--warning); }
+        .progress-fill.low { background: var(--danger); }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            z-index: 300;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 750px;
+            max-height: 85vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+        }
+        .modal-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 2;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--gray-500);
+            transition: var(--transition);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-close:hover { background: var(--bg-active); color: var(--primary-text); }
+        .modal-body { padding: 24px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            background: var(--primary-text);
+            color: #fff;
+            padding: 14px 24px;
+            border-radius: var(--radius);
+            z-index: 400;
+            display: none;
+            font-weight: 600;
+            font-size: 13px;
+            max-width: 90vw;
+            border: 1px solid transparent;
+        }
+        .toast.show { display: block; }
+        .toast.success { border-right: 4px solid var(--success); }
+        .toast.error { border-right: 4px solid var(--danger); }
+        .toast.info { border-right: 4px solid var(--primary-blue); }
+
+        .logout-confirm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+        }
+        .logout-confirm-overlay.active { display: flex; }
+        .logout-confirm-box {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            max-width: 420px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+        .logout-confirm-box h3 { font-size: 20px; margin-bottom: 12px; }
+        .logout-confirm-box p { color: var(--gray-500); margin-bottom: 20px; font-size: 14px; }
+        .logout-confirm-box .btn-group { display: flex; gap: 12px; justify-content: center; }
+
+        .mobile-menu-btn {
+            display: none;
+            background: var(--primary-text);
+            color: #fff;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius);
+            font-size: 20px;
+            cursor: pointer;
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 200;
+            transition: var(--transition);
+        }
+        .mobile-menu-btn:hover { background: #334155; }
+
+        .notification-list { max-height: 400px; overflow-y: auto; }
+        .notification-item {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            border-radius: 4px;
+            margin: 2px 0;
+            flex-wrap: wrap;
+        }
+        .notification-item:hover { background: var(--bg-active); }
+        .notification-item.unread { background: #eef2ff; border-right: 3px solid var(--primary-blue); }
+
+        .org-tree ul { list-style-type: none; padding-right: 20px; }
+        .org-tree .dept-block {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 20px;
+            background: var(--bg-card);
+        }
+
+        /* ============ MR. HR AI ASSISTANT ============ */
+        .mrhr-fab {
+            position: fixed;
+            bottom: 28px;
+            left: 28px;
+            z-index: 250;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--primary-text);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-size: 24px;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid transparent;
+        }
+        .mrhr-fab:hover { transform: scale(1.05); background: #334155; }
+        .mrhr-fab .fab-label {
+            position: absolute;
+            left: 66px;
+            background: var(--primary-text);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition);
+        }
+        .mrhr-fab:hover .fab-label { opacity: 1; }
+
+        .mrhr-panel {
+            position: fixed;
+            bottom: 100px;
+            left: 28px;
+            z-index: 251;
+            width: 420px;
+            max-width: 92vw;
+            height: 560px;
+            max-height: 75vh;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .mrhr-panel.open { display: flex; }
+        .mrhr-header {
+            background: var(--primary-text);
+            color: #fff;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .mrhr-header .mrhr-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: var(--primary-blue);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .mrhr-header .mrhr-title { flex: 1; }
+        .mrhr-header .mrhr-title h4 { margin: 0; font-size: 15px; font-weight: 700; }
+        .mrhr-header .mrhr-title small { font-size: 10px; color: #94a3b8; }
+        .mrhr-header .mrhr-actions { display: flex; gap: 6px; }
+        .mrhr-header .mrhr-actions button {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: #cbd5e1;
+            width: 32px; height: 32px; border-radius: 50%;
+            cursor: pointer; font-size: 14px; transition: var(--transition);
+        }
+        .mrhr-header .mrhr-actions button:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+
+        .mrhr-conversation {
+            flex: 1; overflow-y: auto; padding: 16px;
+            display: flex; flex-direction: column; gap: 10px; background: var(--bg-body);
+        }
+        .mrhr-conversation::-webkit-scrollbar { width: 4px; }
+        .mrhr-conversation::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        .mrhr-bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.6;
+            position: relative;
+            word-break: break-word;
+        }
+        .mrhr-bubble.bot {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            align-self: flex-start;
+            border-bottom-right-radius: 4px;
+        }
+        .mrhr-bubble.user {
+            background: var(--primary-blue);
+            color: #fff;
+            align-self: flex-end;
+            border-bottom-left-radius: 4px;
+        }
+        .mrhr-bubble .bubble-time { font-size: 10px; opacity: 0.6; margin-top: 4px; display: block; text-align: left; }
+        .mrhr-suggestions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+        .mrhr-suggestion-chip {
+            background: #eef2ff;
+            color: var(--primary-blue);
+            border: 1px solid #c7d2fe;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .mrhr-suggestion-chip:hover { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); }
+        .mrhr-input-row { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--bg-card); flex-shrink: 0; }
+        .mrhr-input-row input {
+            flex: 1; padding: 10px 14px; border: 1px solid var(--border);
+            border-radius: 24px; font-size: 13px; font-family: inherit; transition: var(--transition);
+            background: var(--bg-body);
+        }
+        .mrhr-input-row input:focus { outline: none; border-color: var(--primary-blue); background: var(--bg-card); }
+        .mrhr-input-row button {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: var(--primary-blue); color: #fff; border: none; cursor: pointer; font-size: 18px;
+            transition: var(--transition); flex-shrink: 0;
+        }
+        .mrhr-input-row button:hover { background: var(--primary-blue-dark); }
+
+        @media (max-width: 1200px) { .chart-row-4 { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 1000px) {
+            .chart-row-3 { grid-template-columns: 1fr 1fr; }
+            .main-content { padding: 24px; }
+        }
+        @media (max-width: 900px) {
+            .chart-row { grid-template-columns: 1fr; }
+            .sidebar { width: 240px; }
+            .main-content { margin-right: 240px; }
+            .stats-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+        }
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(100%); width: 280px; }
+            .sidebar.open { transform: translateX(0); }
+            .sidebar-overlay.active { display: block; }
+            .main-content { margin-right: 0; padding: 16px; }
+            .mobile-menu-btn { display: block !important; }
+            .topbar h1 { font-size: 18px; }
+            .topbar .user-info { padding: 6px 12px; gap: 8px; }
+            .topbar .avatar { width: 32px; height: 32px; font-size: 13px; }
+            .session-indicator { display: none; }
+            .form-row { grid-template-columns: 1fr; }
+            .login-card { padding: 32px 24px; }
+            .chart-row, .chart-row-3, .chart-row-4 { grid-template-columns: 1fr; }
+            .report-hero-card { flex-direction: column; text-align: center; }
+            .salary-slip .total-net { font-size: 32px; }
+            .salary-breakdown-grid { grid-template-columns: 1fr 1fr; }
+            .panel-body { padding: 16px; }
+            table { font-size: 12px; }
+            table th, table td { padding: 8px 10px; }
+            .modal-body { padding: 16px; }
+            .modal-header { padding: 14px 16px; }
+            .stats-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+            .stat-card { padding: 14px; gap: 12px; }
+            .stat-card .stat-info h3 { font-size: 20px; }
+            .stat-icon { width: 40px; height: 40px; font-size: 18px; }
+            .mrhr-panel { width: 94vw; height: 65vh; bottom: 80px; left: 3vw; }
+            .mrhr-fab { width: 48px; height: 48px; font-size: 20px; bottom: 20px; left: 16px; }
+            .mrhr-fab .fab-label { display: none; }
+        }
+        @media (max-width: 480px) {
+            .main-content { padding: 12px; }
+            .topbar h1 { font-size: 16px; }
+            .topbar .user-info { padding: 4px 8px; }
+            .topbar .avatar { width: 28px; height: 28px; font-size: 12px; }
+            .login-logo .icon { width: 56px; height: 56px; font-size: 26px; }
+            .login-card { padding: 24px 16px; }
+            .mobile-menu-btn { top: 12px; right: 12px; width: 36px; height: 36px; font-size: 18px; }
+            .notification-center-btn { width: 36px; height: 36px; font-size: 16px; }
+            .stat-card { padding: 12px; }
+            .stat-card .stat-info h3 { font-size: 18px; }
+            .stat-icon { width: 34px; height: 34px; font-size: 15px; }
+            .salary-slip { padding: 14px; }
+            .salary-slip .total-net { font-size: 24px; }
+            .salary-breakdown-grid { grid-template-columns: 1fr; gap: 10px; }
+            .performance-score-circle { width: 120px; height: 120px; }
+            .performance-score-inner { width: 92px; height: 92px; font-size: 28px; }
+            .mrhr-panel { height: 58vh; bottom: 70px; }
+            .mrhr-bubble { font-size: 12px; padding: 10px 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN PAGE -->
+    <div id="loginPage" class="login-container">
+        <div class="login-bg-pattern"></div>
+        <div class="login-card">
+            <div class="login-logo">
+                <div class="icon">👥</div>
+                <h2>نظام إدارة الموارد البشرية</h2>
+                <p>HRMS Pro v6.1 — مع المساعد الذكي Mr.HR</p>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group"><label>👤 اسم المستخدم</label><input type="text" id="loginUser" placeholder="admin" required></div>
+                <div class="form-group"><label>🔒 كلمة المرور</label><input type="password" id="loginPass" placeholder="admin123" required></div>
+                <button type="submit" class="btn btn-primary">🚀 تسجيل الدخول</button>
+                <div id="loginError" class="login-error"></div>
+            </form>
+            <div class="login-hint">💡 استخدم <strong>admin</strong> / <strong>admin123</strong> للدخول | المساعد الذكي <strong>Mr.HR</strong> بانتظارك!</div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="appContainer" class="app-container">
+        <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="القائمة">☰</button>
+
+        <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="s-icon">👥</div>
+                <div>
+                    <h3>HRMS Pro</h3><small>v6.1 — جميع الميزات + Mr.HR</small>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a onclick="showPage('dashboard')" class="active" data-page="dashboard"><span class="nav-icon">📊</span> لوحة التحكم</a>
+                <a onclick="showPage('employees')" data-page="employees"><span class="nav-icon">👥</span> الموظفين</a>
+                <a onclick="showPage('attendance')" data-page="attendance"><span class="nav-icon">🕐</span> الحضور والانصراف</a>
+                <a onclick="showPage('payroll')" data-page="payroll"><span class="nav-icon">💰</span> الرواتب المتقدمة</a>
+                <a onclick="showPage('leaves')" data-page="leaves"><span class="nav-icon">📅</span> الإجازات<span class="notification-badge" id="leavesBadge" style="display:none;">0</span></a>
+                <a onclick="showPage('performance')" data-page="performance"><span class="nav-icon">⭐</span> تقييم الأداء</a>
+                <a onclick="showPage('employeeRequests')" data-page="employeeRequests"><span class="nav-icon">📥</span> طلبات الموظفين<span class="notification-badge" id="requestsBadge" style="display:none;">0</span></a>
+                <a onclick="showPage('reports')" data-page="reports"><span class="nav-icon">📄</span> التقارير المتقدمة</a>
+                <a onclick="showPage('organizational')" data-page="organizational"><span class="nav-icon">🏢</span> الهيكل التنظيمي</a>
+                <a onclick="showPage('training')" data-page="training"><span class="nav-icon">🎓</span> إدارة التدريب</a>
+                <a onclick="showPage('assets')" data-page="assets"><span class="nav-icon">💻</span> تتبع الأصول</a>
+                <a onclick="showPage('settings')" data-page="settings"><span class="nav-icon">⚙️</span> الإعدادات الموسعة</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div id="dev-info" style="margin-bottom: 10px; font-size: 11px;">
+                    <strong>المطور:</strong> Mohamed Elnil<br>
+                    <a href="https://wa.me/201010184778" target="_blank">مراسلة المطور</a>
+                </div>
+                <div id="support-info" style="font-size: 11px; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 8px;">
+                    <strong>الدعم الفني:</strong> +201010184778<br>
+                    <a href="https://wa.me/201010184778" target="_blank">تواصل مع الدعم</a><br>
+                    <small>إصدار النظام: 7.0.0</small>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <div class="topbar">
+                <h1 id="pageTitle">📊 لوحة التحكم</h1>
+                <div style="display:flex;align-items:center;gap:12px; flex-wrap: wrap;">
+                    <span class="session-indicator"><span class="dot"></span> جلسة نشطة</span>
+                    <button class="notification-center-btn" onclick="openNotificationCenter()" aria-label="التنبيهات">🔔<span class="badge-count" id="totalBadge" style="display:none;">0</span></button>
+                    <div class="user-info"><span id="currentUserName">المسؤول</span><div class="avatar">A</div><button class="btn-logout" onclick="confirmLogout()">🚪 خروج</button></div>
+                </div>
+            </div>
+
+            <!-- pages content remains exactly the same -->
+            <div id="page-dashboard" class="page-section active">
+                <div class="stats-grid" id="dashboardStats"></div>
+                <div class="panel"><div class="panel-header"><h2>🔔 آخر التنبيهات والطلبات</h2></div><div class="panel-body" id="dashboardNotifications"></div></div>
+                <div class="chart-row">
+                    <div class="panel"><div class="panel-header"><h2>📈 الحضور الشهري</h2></div><div class="panel-body"><div class="chart-container"><canvas id="chartAttendance"></canvas></div></div></div>
+                    <div class="panel"><div class="panel-header"><h2>👥 توزيع الأقسام</h2></div><div class="panel-body"><div class="chart-container"><canvas id="chartDept"></canvas></div></div></div>
+                </div>
+            </div>
+            <div id="page-employees" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>👥 قائمة الموظفين</h2><div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="text" id="empSearch" placeholder="🔍 بحث..." style="padding:10px;border:1px solid #e2e8f0;border-radius:8px;width:200px;max-width:100%;flex:1;" oninput="renderEmployees()"><button class="btn btn-primary btn-sm" onclick="openEmployeeModal()">➕ إضافة موظف</button><button class="btn btn-outline btn-sm" onclick="exportEmployeesExcel()">📥 تصدير Excel</button></div></div><div class="panel-body" id="employeesTable"></div></div>
+            </div>
+            <div id="page-attendance" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>🕐 سجل الحضور والانصراف</h2><button class="btn btn-primary btn-sm" onclick="recordAttendance()">📝 تسجيل حضور يدوي</button></div><div class="panel-body" id="attendanceTable"></div></div>
+            </div>
+            <div id="page-payroll" class="page-section">
+                <div class="salary-slip" id="currentMonthSalary"><div style="text-align:center;"><p style="color:#64748b;font-size:14px;margin:0;">📊 ملخص الرواتب — <strong id="payrollMonthLabel">أبريل 2026</strong></p></div><div style="text-align:center;margin:20px 0;"><span style="font-size:16px;color:#64748b;">إجمالي صافي الرواتب</span><div class="total-net" id="totalNetSalary">945,000 ر.س</div><span style="font-size:13px;color:#64748b;">عدد الموظفين النشطين: <strong id="activeEmployeeCount">7</strong></span></div><div class="salary-breakdown-grid"><div class="salary-item positive"><p>💰 إجمالي الرواتب</p><h4 id="totalGross">1,120,000 ر.س</h4></div><div class="salary-item positive"><p>📈 إجمالي البدلات</p><h4 id="totalAllowances">15,500 ر.س</h4></div><div class="salary-item deduction"><p>📉 إجمالي الخصومات</p><h4 id="totalDeductions">-175,000 ر.س</h4></div><div class="salary-item deduction"><p>🏦 التأمينات الاجتماعية</p><h4 id="totalSocialIns">-123,200 ر.س</h4></div><div class="salary-item deduction"><p>📊 ضرائب الدخل</p><h4 id="totalTax">-56,000 ر.س</h4></div></div></div>
+                <div class="panel"><div class="panel-header"><h2>🔍 تصفية وعرض الرواتب</h2></div><div class="panel-body"><div class="salary-filter-bar"><select id="payrollDeptFilter" onchange="renderPayroll()"><option value="all">كل الأقسام</option></select><select id="payrollMonthFilter" onchange="renderPayroll()"><option value="4">أبريل 2026</option></select><input type="text" id="payrollSearch" placeholder="🔍 بحث..." style="min-width:120px;flex:1;" oninput="renderPayroll()"><button class="btn btn-sm btn-primary" onclick="exportPayrollExcel()">📥 Excel</button><button class="btn btn-sm btn-outline" onclick="exportPayrollPDF()">📕 PDF</button></div><div id="payrollDetailedList"></div></div></div>
+                <div class="chart-row"><div class="panel"><div class="panel-header"><h2>📊 توزيع الرواتب حسب القسم</h2></div><div class="panel-body"><div class="chart-container"><canvas id="chartPayrollByDept"></canvas></div></div></div><div class="panel"><div class="panel-header"><h2>📈 مقارنة الرواتب الشهرية</h2></div><div class="panel-body"><div class="chart-container"><canvas id="chartPayrollMonthly"></canvas></div></div></div></div>
+            </div>
+            <div id="page-leaves" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>📅 إدارة الإجازات</h2><button class="btn btn-primary btn-sm" onclick="openLeaveModal()">➕ طلب إجازة جديد</button></div><div class="panel-body" id="leavesTable"></div></div>
+                <div class="panel"><div class="panel-header"><h2>🔄 سير الموافقات</h2></div><div class="panel-body" id="approvalWorkflow"></div></div>
+            </div>
+            <div id="page-performance" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>📊 ملخص تقييم الأداء العام</h2></div><div class="panel-body"><div style="display:flex;align-items:center;gap:40px;flex-wrap:wrap;justify-content:center;"><div style="text-align:center;"><div class="performance-score-circle" id="avgScoreCircle"><div class="performance-score-inner"><span id="avgPerformanceScore">88</span><small>من 100</small></div></div><p style="margin-top:8px;font-weight:600;">متوسط تقييم الشركة</p></div><div style="flex:1;min-width:200px;"><div class="stats-grid" style="margin-bottom:0;"><div class="stat-card accent-green"><div class="stat-icon green">🏆</div><div class="stat-info"><h3 id="excellentCount">3</h3><p>تقييم ممتاز</p></div></div><div class="stat-card accent-blue"><div class="stat-icon blue">👍</div><div class="stat-info"><h3 id="goodCount">4</h3><p>تقييم جيد</p></div></div><div class="stat-card accent-purple"><div class="stat-icon purple">📋</div><div class="stat-info"><h3 id="totalEvalCount">7</h3><p>إجمالي التقييمات</p></div></div></div></div></div></div></div>
+                <div class="panel"><div class="panel-header"><h2>📋 أحدث تقييمات الموظفين</h2><button class="btn btn-primary btn-sm" onclick="openPerformanceModal()">➕ تقييم جديد</button></div><div class="panel-body" id="performanceReviewsList"></div></div>
+                <div class="chart-row"><div class="panel"><div class="panel-header"><h2>📊 توزيع درجات التقييم</h2></div><div class="panel-body"><div class="chart-container"><canvas id="chartPerfDistribution"></canvas></div></div></div><div class="panel"><div class="panel-header"><h2>📈 تطور الأداء ربع السنوي</h2></div><div class="panel-body"><div class="chart-container"><canvas id="chartPerfQuarterly"></canvas></div></div></div></div>
+                <div class="panel"><div class="panel-header"><h2>👥 أداء الموظفين حسب القسم</h2></div><div class="panel-body"><div class="chart-container chart-container-lg"><canvas id="chartPerfByDept"></canvas></div></div></div>
+            </div>
+            <div id="page-employeeRequests" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>📥 طلبات الموظفين الواردة</h2><button class="btn btn-outline btn-sm" onclick="markAllAsRead()">✅ تعليم الكل كمقروء</button></div><div class="panel-body" id="employeeRequestsTable"></div></div>
+                <div class="panel"><div class="panel-header"><h2>📋 سجل الطلبات المعالجة</h2></div><div class="panel-body" id="processedRequestsTable"></div></div>
+            </div>
+            <div id="page-reports" class="page-section">
+                <div class="report-hero-card"><div><h2>📄 التقارير المتقدمة والتحليلات</h2><p style="margin:6px 0 0;color:#cbd5e1;font-size:13px;">بيانات حية — آخر تحديث: <span id="reportLastUpdate">—</span></p></div><div class="hero-stat" id="reportTotalEmployees">—</div></div>
+                <div class="report-summary-grid" id="reportSummaryGrid"></div>
+                <div class="panel"><div class="panel-header"><h2>📥 تصدير التقارير</h2></div><div class="panel-body"><div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="exportPDF()">📕 PDF شامل</button><button class="btn btn-success btn-sm" onclick="exportExcel()">📗 Excel كامل</button><button class="btn btn-info btn-sm" onclick="exportEmployeesExcel()">📥 الموظفين</button></div></div></div>
+            </div>
+            <div id="page-organizational" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>🏢 الهيكل التنظيمي للشركة</h2></div><div class="panel-body" id="orgTreeContainer"></div></div>
+            </div>
+            <div id="page-training" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>🎓 إدارة الدورات التدريبية</h2><button class="btn btn-primary btn-sm" onclick="openTrainingModal()">➕ إضافة دورة</button></div><div class="panel-body" id="trainingTable"></div></div>
+            </div>
+            <div id="page-assets" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>💻 نظام تتبع الأصول والعهد</h2><button class="btn btn-primary btn-sm" onclick="openAssetModal()">➕ إضافة أصل</button></div><div class="panel-body" id="assetsTable"></div></div>
+            </div>
+            <div id="page-settings" class="page-section">
+                <div class="panel"><div class="panel-header"><h2>⚙️ الإعدادات الموسعة</h2></div><div class="panel-body"><div class="form-row"><div class="form-group"><label>اسم الشركة</label><input id="settingCompany"></div><div class="form-group"><label>البريد الإلكتروني</label><input id="settingEmail"></div></div><div class="form-row"><div class="form-group"><label>نسبة التأمينات %</label><input type="number" id="settingSocialIns" value="11"></div><div class="form-group"><label>نسبة الضريبة %</label><input type="number" id="settingTaxRate" value="5"></div></div><button class="btn btn-primary btn-sm" onclick="saveSettings()">💾 حفظ الإعدادات</button></div></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MR. HR FAB & PANEL -->
+    <button class="mrhr-fab" id="mrhrFab" onclick="toggleMrHR()" title="المساعد الذكي Mr.HR">
+        🤖
+        <span class="fab-label">اسأل Mr.HR</span>
+    </button>
+    <div class="mrhr-panel" id="mrhrPanel">
+        <div class="mrhr-header">
+            <div class="mrhr-avatar">🤖</div>
+            <div class="mrhr-title"><h4>Mr.HR — المساعد الذكي</h4><small>تحليل الموظفين | استشارات مهنية</small></div>
+            <div class="mrhr-actions">
+                <button onclick="clearMrHRChat()" title="مسح المحادثة">🔄</button>
+                <button onclick="toggleMrHR()" title="إغلاق">✕</button>
+            </div>
+        </div>
+        <div class="mrhr-conversation" id="mrhrConversation">
+            <div class="mrhr-bubble bot">
+                👋 مرحباً! أنا <strong>Mr.HR</strong>، مساعدك الذكي في إدارة الموارد البشرية.
+                <br>يمكنني مساعدتك في:
+                <br>🔹 تحليل وتقييم أداء الموظفين
+                <br>🔹 استشارات مهنية وإدارية
+                <br>🔹 مقارنة الرواتب والإجازات
+                <br>🔹 توصيات لتحسين بيئة العمل
+                <br><br>💬 اكتب سؤالك أو اختر من الاقتراحات أدناه.
+                <span class="bubble-time">الآن</span>
+            </div>
+            <div class="mrhr-suggestions" id="mrhrSuggestions">
+                <span class="mrhr-suggestion-chip" onclick="askMrHR('من هو أفضل موظف من حيث الأداء؟')">🏆 أفضل موظف</span>
+                <span class="mrhr-suggestion-chip" onclick="askMrHR('ما هو متوسط الرواتب في كل قسم؟')">💰 متوسط الرواتب</span>
+                <span class="mrhr-suggestion-chip" onclick="askMrHR('من لديه إجازات معلقة؟')">📅 إجازات معلقة</span>
+                <span class="mrhr-suggestion-chip" onclick="askMrHR('نصائح لتحسين أداء الموظفين')">📈 نصائح مهنية</span>
+                <span class="mrhr-suggestion-chip" onclick="askMrHR('تحليل سريع للقوى العاملة')">📊 تحليل القوى العاملة</span>
+                <span class="mrhr-suggestion-chip" onclick="askMrHR('توصيات لتطوير الموارد البشرية')">💡 توصيات تطوير</span>
+            </div>
+        </div>
+        <div class="mrhr-input-row">
+            <input type="text" id="mrhrInput" placeholder="اكتب سؤالك هنا..." onkeydown="if(event.key==='Enter')askMrHR()">
+            <button onclick="askMrHR()" title="إرسال">➤</button>
+        </div>
+    </div>
+
+    <!-- Logout Confirm -->
+    <div class="logout-confirm-overlay" id="logoutConfirmOverlay">
+        <div class="logout-confirm-box"><h3>🚪 تأكيد تسجيل الخروج</h3><p>هل أنت متأكد أنك تريد تسجيل الخروج؟</p><div class="btn-group"><button class="btn btn-danger" onclick="executeLogout()">🚪 نعم، خروج</button><button class="btn btn-outline" onclick="cancelLogout()">❌ إلغاء</button></div></div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- The entire JavaScript logic below remains completely untouched. -->
+    <script>
+        // ==================== DATA STORE (محاكاة محلية كاملة) ====================
+        let sessionActive = false;
+        let currentUser = { name: 'المسؤول', role: 'مدير النظام' };
+
+        // بيانات افتراضية غنية
+        let employees = [
+            { id: 1, code: 'EMP-001', name: 'أحمد محمد', dept: 'تقنية المعلومات', position: 'مدير تقنية المعلومات',
+                joinDate: '2020-03-15', phone: '0501111111', email: 'ahmed@company.com', baseSalary: 22000,
+                allowances: 3500, leaveBalance: 30, usedLeaves: 5, status: 'نشط' },
+            { id: 2, code: 'EMP-002', name: 'سارة عبدالله', dept: 'الموارد البشرية', position: 'مديرة الموارد البشرية',
+                joinDate: '2019-07-01', phone: '0502222222', email: 'sara@company.com', baseSalary: 18000,
+                allowances: 2500, leaveBalance: 30, usedLeaves: 8, status: 'نشط' },
+            { id: 3, code: 'EMP-003', name: 'خالد العتيبي', dept: 'تقنية المعلومات', position: 'مطور أول',
+                joinDate: '2021-01-10', phone: '0503333333', email: 'khaled@company.com', baseSalary: 16000,
+                allowances: 2000, leaveBalance: 25, usedLeaves: 3, status: 'نشط' },
+            { id: 4, code: 'EMP-004', name: 'نورة القحطاني', dept: 'المالية', position: 'مديرة مالية', joinDate: '2018-11-20',
+                phone: '0504444444', email: 'noura@company.com', baseSalary: 20000, allowances: 3000, leaveBalance: 28,
+                usedLeaves: 10, status: 'نشط' },
+            { id: 5, code: 'EMP-005', name: 'فيصل الحربي', dept: 'التسويق', position: 'أخصائي تسويق', joinDate: '2022-05-15',
+                phone: '0505555555', email: 'faisal@company.com', baseSalary: 12000, allowances: 1500, leaveBalance: 22,
+                usedLeaves: 2, status: 'نشط' },
+            { id: 6, code: 'EMP-006', name: 'منى الشمري', dept: 'الموارد البشرية', position: 'أخصائية توظيف',
+                joinDate: '2023-02-01', phone: '0506666666', email: 'mona@company.com', baseSalary: 11000, allowances: 1000,
+                leaveBalance: 20, usedLeaves: 1, status: 'نشط' },
+            { id: 7, code: 'EMP-007', name: 'عمر السيد', dept: 'المبيعات', position: 'مندوب مبيعات', joinDate: '2024-01-10',
+                phone: '0507777777', email: 'omar@company.com', baseSalary: 9000, allowances: 2000, leaveBalance: 18,
+                usedLeaves: 0, status: 'نشط' },
+        ];
+        let attendance = [];
+        let leaves = [
+            { id: 101, empId: 1, empName: 'أحمد محمد', type: 'سنوية', startDate: '2026-04-10', endDate: '2026-04-20',
+                days: 10, reason: 'إجازة عائلية', status: 'معلقة', approver: '-', source: 'تطبيق الجوال',
+            appliedDate: '2026-04-01' },
+            { id: 102, empId: 3, empName: 'خالد العتيبي', type: 'مرضية', startDate: '2026-04-05', endDate: '2026-04-07',
+                days: 3, reason: 'وعكة صحية', status: 'معتمدة', approver: 'سارة عبدالله', source: 'مكتب HR',
+                appliedDate: '2026-04-04' },
+            { id: 103, empId: 5, empName: 'فيصل الحربي', type: 'دراسية', startDate: '2026-05-01', endDate: '2026-05-15',
+                days: 15, reason: 'دورة تسويق رقمي', status: 'معلقة', approver: '-', source: 'تطبيق الجوال',
+                appliedDate: '2026-04-08' },
+        ];
+        let performances = [
+            { id: 201, empId: 1, empName: 'أحمد محمد', dept: 'تقنية المعلومات', quarter: 'Q1-2026', score: 95,
+                rating: 'ممتاز', reviewer: 'سارة عبدالله', strengths: 'القيادة، حل المشكلات، سرعة الإنجاز',
+                improvements: 'التفويض', date: '2026-03-30' },
+            { id: 202, empId: 2, empName: 'سارة عبدالله', dept: 'الموارد البشرية', quarter: 'Q1-2026', score: 92,
+                rating: 'ممتاز', reviewer: 'أحمد محمد', strengths: 'التواصل، التوظيف، التدريب',
+            improvements: 'التقارير الدورية', date: '2026-03-28' },
+            { id: 203, empId: 3, empName: 'خالد العتيبي', dept: 'تقنية المعلومات', quarter: 'Q1-2026', score: 88,
+                rating: 'جيد جداً', reviewer: 'أحمد محمد', strengths: 'البرمجة، الابتكار',
+                improvements: 'إدارة الوقت', date: '2026-03-25' },
+            { id: 204, empId: 4, empName: 'نورة القحطاني', dept: 'المالية', quarter: 'Q1-2026', score: 90, rating: 'ممتاز',
+                reviewer: 'أحمد محمد', strengths: 'الدقة، التحليل المالي', improvements: 'التواصل مع الأقسام',
+                date: '2026-03-22' },
+            { id: 205, empId: 5, empName: 'فيصل الحربي', dept: 'التسويق', quarter: 'Q1-2026', score: 75, rating: 'جيد',
+                reviewer: 'سارة عبدالله', strengths: 'الإبداع، التسويق الرقمي', improvements: 'الالتزام بالمواعيد',
+                date: '2026-03-20' },
+            { id: 206, empId: 6, empName: 'منى الشمري', dept: 'الموارد البشرية', quarter: 'Q4-2025', score: 82,
+                rating: 'جيد جداً', reviewer: 'سارة عبدالله', strengths: 'المقابلات، الفرز', improvements: 'التقارير',
+                date: '2025-12-20' },
+            { id: 207, empId: 7, empName: 'عمر السيد', dept: 'المبيعات', quarter: 'Q1-2026', score: 68, rating: 'مقبول',
+                reviewer: 'نورة القحطاني', strengths: 'الإقناع، خدمة العملاء', improvements: 'تحقيق الأهداف',
+                date: '2026-03-18' },
+        ];
+        let employeeRequests = [
+            { id: 301, empId: 1, empName: 'أحمد محمد', type: 'طلب ترقية', details: 'طلب ترقية إلى مدير تنفيذي',
+                date: '2026-04-02', status: 'معلقة', read: false, source: 'تطبيق الجوال' },
+            { id: 302, empId: 5, empName: 'فيصل الحربي', type: 'شكوى', details: 'تأخر صرف بدل النقل',
+                date: '2026-04-05', status: 'معلقة', read: false, source: 'البريد الإلكتروني' },
+        ];
+        let notifications = [
+            { id: 401, message: '⚠️ تنبيه: طلب إجازة جديد من أحمد محمد', type: 'leave', read: false, createdAt: new Date()
+                    .toISOString() },
+            { id: 402, message: '📥 طلب ترقية من أحمد محمد بانتظار المراجعة', type: 'request', read: false, createdAt: new Date(
+                    Date.now() - 86400000).toISOString() },
+        ];
+        let settings = { companyName: 'شركة التقنية المتقدمة', email: 'hr@company.com', socialInsurance: 11, taxRate: 5,
+            workHours: 8, workDays: 5, zkteco: 'مفعل' };
+        let trainings = [
+            { id: 501, title: 'أساسيات الأمن السيبراني', provider: 'أكاديمية التقنية', startDate: '2026-05-01',
+                endDate: '2026-05-10', enrolled: [1, 3, 6], maxCapacity: 20, cost: 5000, status: 'مفتوح' },
+        ];
+        let assets = [
+            { id: 601, name: 'لابتوب Dell XPS', serialNumber: 'SN-DELL-001', assignedTo: 1, assignedName: 'أحمد محمد',
+                category: 'أجهزة حاسب', purchaseDate: '2025-06-01', value: 7500, status: 'مُسند' },
+            { id: 602, name: 'طابعة HP LaserJet', serialNumber: 'SN-HP-002', assignedTo: null, assignedName: '-',
+                category: 'طابعات', purchaseDate: '2024-03-15', value: 3200, status: 'متاح' },
+        ];
+        let nextEmpId = 8;
+        let reportChartInstances = {};
+
+        // إنشاء بعض سجلات الحضور
+        for (let i = 0; i < 30; i++) {
+            const d = new Date(2026, 3, 1 + Math.floor(Math.random() * 30));
+            if (d.getDay() !== 5 && d.getDay() !== 6 && d <= new Date()) {
+                const emp = employees[Math.floor(Math.random() * employees.length)];
+                const h = 7 + Math.floor(Math.random() * 3);
+                const m = Math.floor(Math.random() * 60);
+                attendance.push({
+                    id: 1000 + i,
+                    empId: emp.id,
+                    empName: emp.name,
+                    date: d.toISOString().split('T')[0],
+                    checkIn: `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`,
+                    checkOut: `${String(15+Math.floor(Math.random()*3))}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`,
+                    method: Math.random() > 0.5 ? 'بصمة' : 'تطبيق',
+                    location: 'المقر الرئيسي',
+                    status: h >= 9 ? 'متأخر' : 'حاضر'
+                });
+            }
+        }
+
+        // ==================== AUTH ====================
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUser').value.trim();
+            const password = document.getElementById('loginPass').value.trim();
+            if (username === 'admin' && password === 'admin123') {
+                currentUser = { name: 'المسؤول', role: 'مدير النظام' };
+                sessionActive = true;
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('appContainer').classList.add('active');
+                document.getElementById('currentUserName').textContent = currentUser.name;
+                document.querySelector('.avatar').textContent = currentUser.name.charAt(0);
+                document.getElementById('mrhrFab').style.display = 'flex';
+                showPage('dashboard');
+                updateNotificationBadges();
+                showToast('✅ مرحباً بك — جميع الميزات مفعلة + Mr.HR', 'success');
+            } else {
+                document.getElementById('loginError').textContent = '❌ اسم المستخدم أو كلمة المرور غير صحيحة';
+                document.getElementById('loginError').classList.add('show');
+            }
+        }
+
+        function confirmLogout() { document.getElementById('logoutConfirmOverlay').classList.add('active'); }
+
+        function cancelLogout() { document.getElementById('logoutConfirmOverlay').classList.remove('active'); }
+
+        function executeLogout() {
+            sessionActive = false;
+            currentUser = null;
+            document.getElementById('logoutConfirmOverlay').classList.remove('active');
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('appContainer').classList.remove('active');
+            document.getElementById('mrhrFab').style.display = 'none';
+            document.getElementById('mrhrPanel').classList.remove('open');
+            destroyReportCharts();
+            showToast('👋 تم تسجيل الخروج', 'success');
+        }
+
+        // ==================== NOTIFICATIONS ====================
+        function updateNotificationBadges() {
+            const pr = employeeRequests.filter(r => r.status === 'معلقة').length;
+            const pl = leaves.filter(l => l.status === 'معلقة').length;
+            const un = notifications.filter(n => !n.read).length;
+            const tb = document.getElementById('totalBadge');
+            const t = un + pr + pl;
+            if (t > 0) { tb.style.display = 'flex';
+                tb.textContent = t > 99 ? '99+' : t; } else { tb.style.display = 'none'; }
+            document.getElementById('requestsBadge').style.display = pr > 0 ? 'flex' : 'none'; if (pr > 0) document
+                .getElementById('requestsBadge').textContent = pr;
+            document.getElementById('leavesBadge').style.display = pl > 0 ? 'flex' : 'none'; if (pl > 0) document.getElementById(
+                'leavesBadge').textContent = pl;
+        }
+
+        function openNotificationCenter() {
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>🔔 مركز التنبيهات</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body">
+              <button class="btn btn-sm btn-outline" onclick="markAllNotifsRead()">✅ تعليم الكل كمقروء</button>
+              <div class="notification-list" style="margin-top:12px;">
+                ${notifications.length===0?'<p style="text-align:center;">لا توجد تنبيهات</p>':notifications.map(n=>`
+                  <div class="notification-item ${n.read?'':'unread'}">
+                    <span>${n.message}</span><small>${new Date(n.createdAt).toLocaleString('ar-SA')}</small>
+                    ${!n.read?'<span class="badge badge-warning">جديد</span>':''}
+                  </div>`).join('')}
+              </div></div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function markAllNotifsRead() { notifications.forEach(n => n.read = true);
+            updateNotificationBadges();
+            openNotificationCenter();
+            showToast('✅ تم', 'success'); }
+
+        function markAllAsRead() { employeeRequests.forEach(r => r.read = true);
+            renderEmployeeRequests();
+            updateNotificationBadges();
+            showToast('✅ تم', 'success'); }
+
+        // ==================== NAVIGATION ====================
+        function showPage(pageName) {
+            document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+            const pageEl = document.getElementById('page-' + pageName);
+            if (pageEl) pageEl.classList.add('active');
+            document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+            const link = document.querySelector(`.sidebar-nav a[data-page="${pageName}"]`);
+            if (link) link.classList.add('active');
+            const titles = { dashboard: '📊 لوحة التحكم', employees: '👥 الموظفين', attendance: '🕐 الحضور والانصراف',
+                payroll: '💰 الرواتب المتقدمة', leaves: '📅 الإجازات', performance: '⭐ تقييم الأداء',
+                employeeRequests: '📥 طلبات الموظفين', reports: '📄 التقارير المتقدمة', organizational: '🏢 الهيكل التنظيمي',
+                training: '🎓 إدارة التدريب', assets: '💻 تتبع الأصول', settings: '⚙️ الإعدادات الموسعة' };
+            document.getElementById('pageTitle').textContent = titles[pageName] || '';
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+            refreshPage(pageName);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+        }
+
+        function refreshPage(p) {
+            switch (p) {
+                case 'dashboard':
+                    updateDashboard();
+                    break;
+                case 'employees':
+                    renderEmployees();
+                    break;
+                case 'attendance':
+                    renderAttendance();
+                    break;
+                case 'payroll':
+                    renderPayroll();
+                    break;
+                case 'leaves':
+                    renderLeaves();
+                    break;
+                case 'performance':
+                    renderPerformance();
+                    break;
+                case 'employeeRequests':
+                    renderEmployeeRequests();
+                    break;
+                case 'reports':
+                    renderReports();
+                    break;
+                case 'organizational':
+                    renderOrganizational();
+                    break;
+                case 'training':
+                    renderTraining();
+                    break;
+                case 'assets':
+                    renderAssets();
+                    break;
+                case 'settings':
+                    loadSettingsForm();
+                    break;
+            }
+        }
+
+        // ==================== DASHBOARD ====================
+        function updateDashboard() {
+            const activeEmployees = employees.filter(e => e.status === 'نشط');
+            const today = new Date().toISOString().split('T')[0];
+            const todayPresent = attendance.filter(a => a.date === today && a.status === 'حاضر');
+            const pendingLeaves = leaves.filter(l => l.status === 'معلقة');
+            const pendingRequests = employeeRequests.filter(r => r.status === 'معلقة');
+            const totalPayroll = activeEmployees.reduce((s, e) => s + e.baseSalary + e.allowances, 0);
+            document.getElementById('dashboardStats').innerHTML = `
+            <div class="stat-card accent-blue"><div class="stat-icon blue">👥</div><div class="stat-info"><h3>${activeEmployees.length}</h3><p>موظف نشط</p></div></div>
+            <div class="stat-card accent-green"><div class="stat-icon green">✅</div><div class="stat-info"><h3>${todayPresent.length}</h3><p>حاضر اليوم</p></div></div>
+            <div class="stat-card accent-orange"><div class="stat-icon orange">📅</div><div class="stat-info"><h3>${pendingLeaves.length}</h3><p>إجازات معلقة</p></div></div>
+            <div class="stat-card accent-red" onclick="showPage('employeeRequests')"><div class="stat-icon red">📥</div><div class="stat-info"><h3>${pendingRequests.length}</h3><p>طلبات جديدة</p></div></div>
+            <div class="stat-card accent-purple"><div class="stat-icon purple">💰</div><div class="stat-info"><h3>${totalPayroll.toLocaleString()}</h3><p>الرواتب (ر.س)</p></div></div>`;
+            document.getElementById('dashboardNotifications').innerHTML = pendingRequests.slice(0, 5).map(r => `
+            <div style="background:#fffbeb;padding:12px;border-radius:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+              <div><strong>${r.empName}</strong> — ${r.details}</div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <button class="btn btn-sm btn-success" onclick="processRequest(${r.id},'approved')">✅ قبول</button>
+                <button class="btn btn-sm btn-danger" onclick="processRequest(${r.id},'rejected')">❌ رفض</button>
+              </div></div>`).join('') || '<p style="text-align:center;">لا توجد طلبات</p>';
+            renderCharts();
+        }
+
+        let chartAtt, chartDept;
+
+        function renderCharts() {
+            const c1 = document.getElementById('chartAttendance'),
+                c2 = document.getElementById('chartDept');
+            if (!c1 || !c2) return;
+            if (chartAtt) chartAtt.destroy(); if (chartDept) chartDept.destroy();
+            const months = ['يناير', 'فبراير', 'مارس', 'أبريل'];
+            const monthData = months.map((m, idx) => {
+                const mn = String(idx + 1).padStart(2, '0');
+                return attendance.filter(a => a.date.startsWith(`2026-${mn}`)).length;
+            });
+            chartAtt = new Chart(c1, { type: 'bar', data: { labels: months, datasets: [{ label: 'حضور', data: monthData,
+                        backgroundColor: 'rgba(37, 99, 235, 0.7)', borderRadius: 6, borderSkipped: false }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } } });
+            const depts = {};
+            employees.forEach(e => { depts[e.dept] = (depts[e.dept] || 0) + 1; });
+            chartDept = new Chart(c2, { type: 'doughnut', data: { labels: Object.keys(depts), datasets: [{ data: Object.values(
+                            depts), backgroundColor: ['#2563eb', '#0d9488', '#f59e0b', '#6366f1', '#10b981',
+                            '#ec4899'
+                        ], borderWidth: 1, borderColor: '#fff' }] }, options: { responsive: true,
+                    maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 20,
+                            usePointStyle: true } } } } });
+        }
+
+        // ==================== EMPLOYEES ====================
+        function renderEmployees() {
+            const s = (document.getElementById('empSearch')?.value || '').toLowerCase();
+            const f = employees.filter(e => e.name.toLowerCase().includes(s) || e.code.toLowerCase().includes(s) || e.dept
+                .toLowerCase().includes(s));
+            document.getElementById('employeesTable').innerHTML = f.length ? `<table><thead><tr><th>الكود</th><th>الاسم</th><th>القسم</th><th>المنصب</th><th>تاريخ التعيين</th><th>الراتب الأساسي</th><th>البدلات</th><th>رصيد الإجازات</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>${f.map(e=>`
+            <tr><td><strong>${e.code}</strong></td><td>${e.name}</td><td>${e.dept}</td><td>${e.position}</td><td>${e.joinDate}</td><td>${e.baseSalary.toLocaleString()} ر.س</td><td>${e.allowances.toLocaleString()} ر.س</td><td>${(e.leaveBalance||30)-(e.usedLeaves||0)} يوم</td><td><span class="badge ${e.status==='نشط'?'badge-success':'badge-danger'}">${e.status}</span></td><td class="actions-cell"><button style="background:#eef2ff;color:#2563eb;" onclick="viewEmployee(${e.id})">👁 عرض</button><button style="background:#fffbeb;color:#d97706;" onclick="editEmployee(${e.id})">✏️ تعديل</button><button style="background:#fef2f2;color:#dc2626;" onclick="deleteEmployee(${e.id})">🗑 حذف</button></td></tr>`).join('')}</tbody></table>` :
+                '<p style="text-align:center;">لا يوجد موظفين</p>';
+        }
+
+        function openEmployeeModal(empId = null) {
+            const emp = empId ? employees.find(e => e.id === empId) : null;
+            const title = emp ? '✏️ تعديل بيانات الموظف' : '➕ إضافة موظف جديد';
+            const depts = ['تقنية المعلومات', 'الموارد البشرية', 'المالية', 'التسويق', 'المبيعات'];
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>${title}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body"><form onsubmit="saveEmployee(event,${empId})">
+              <div class="form-row"><div class="form-group"><label>الكود</label><input id="efCode" value="${emp?.code||'EMP-'+String(nextEmpId).padStart(3,'0')}" required></div><div class="form-group"><label>الاسم</label><input id="efName" value="${emp?.name||''}" required></div></div>
+              <div class="form-row"><div class="form-group"><label>القسم</label><select id="efDept">${depts.map(d=>`<option ${emp?.dept===d?'selected':''}>${d}</option>`).join('')}</select></div><div class="form-group"><label>المنصب</label><input id="efPosition" value="${emp?.position||''}" required></div></div>
+              <div class="form-row"><div class="form-group"><label>تاريخ التعيين</label><input type="date" id="efJoinDate" value="${emp?.joinDate||''}" required></div><div class="form-group"><label>الهاتف</label><input id="efPhone" value="${emp?.phone||''}"></div></div>
+              <div class="form-row"><div class="form-group"><label>البريد</label><input type="email" id="efEmail" value="${emp?.email||''}"></div><div class="form-group"><label>الراتب الأساسي</label><input type="number" id="efBaseSalary" value="${emp?.baseSalary||''}" required></div></div>
+              <div class="form-row"><div class="form-group"><label>البدلات</label><input type="number" id="efAllowances" value="${emp?.allowances||0}"></div><div class="form-group"><label>رصيد الإجازات</label><input type="number" id="efLeaveBalance" value="${emp?.leaveBalance||30}"></div></div>
+              <div class="form-row"><div class="form-group"><label>المستخدمة</label><input type="number" id="efUsedLeaves" value="${emp?.usedLeaves||0}"></div><div class="form-group"><label>الحالة</label><select id="efStatus"><option ${emp?.status==='نشط'?'selected':''}>نشط</option><option ${emp?.status==='غير نشط'?'selected':''}>غير نشط</option></select></div></div>
+              <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">💾 حفظ</button></form></div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function saveEmployee(e, empId) {
+            e.preventDefault();
+            const data = { id: empId || nextEmpId, code: document.getElementById('efCode').value, name: document.getElementById(
+                    'efName').value, dept: document.getElementById('efDept').value, position: document.getElementById(
+                    'efPosition').value, joinDate: document.getElementById('efJoinDate').value, phone: document.getElementById(
+                    'efPhone').value, email: document.getElementById('efEmail').value, baseSalary: parseInt(document
+                    .getElementById('efBaseSalary').value) || 0, allowances: parseInt(document.getElementById('efAllowances')
+                    .value) || 0, leaveBalance: parseInt(document.getElementById('efLeaveBalance').value) || 30,
+                usedLeaves: parseInt(document.getElementById('efUsedLeaves').value) || 0, status: document.getElementById(
+                    'efStatus').value };
+            if (empId) { const idx = employees.findIndex(x => x.id === empId); if (idx >= 0) employees[idx] = data; } else {
+                employees.push(data);
+                nextEmpId++; }
+            closeModal();
+            renderEmployees();
+            updateDashboard();
+            showToast('✅ تم حفظ بيانات الموظف بنجاح', 'success');
+        }
+
+        function editEmployee(id) { openEmployeeModal(id); }
+
+        function viewEmployee(id) {
+            const emp = employees.find(e => e.id === id); if (!emp) return;
+            const gross = emp.baseSalary + emp.allowances;
+            const social = Math.round(gross * settings.socialInsurance / 100);
+            const tax = Math.round(gross * settings.taxRate / 100);
+            const net = gross - social - tax;
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>👤 ${emp.name}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px;">
+              <div><strong>الكود:</strong> ${emp.code}</div><div><strong>القسم:</strong> ${emp.dept}</div>
+              <div><strong>المنصب:</strong> ${emp.position}</div><div><strong>تاريخ التعيين:</strong> ${emp.joinDate}</div>
+              <div><strong>الراتب الأساسي:</strong> ${emp.baseSalary.toLocaleString()} ر.س</div><div><strong>البدلات:</strong> ${emp.allowances.toLocaleString()} ر.س</div>
+              <div><strong>إجمالي الدخل:</strong> ${gross.toLocaleString()} ر.س</div><div><strong>صافي الراتب:</strong> ${net.toLocaleString()} ر.س</div>
+              <div><strong>رصيد الإجازات:</strong> ${(emp.leaveBalance||30)-(emp.usedLeaves||0)} يوم</div><div><strong>الحالة:</strong> <span class="badge ${emp.status==='نشط'?'badge-success':'badge-danger'}">${emp.status}</span></div>
+            </div><div style="margin-top:12px;display:flex;gap:8px;"><button class="btn btn-sm btn-warning" onclick="closeModal();editEmployee(${emp.id})">✏️ تعديل</button><button class="btn btn-sm btn-danger" onclick="closeModal();deleteEmployee(${emp.id})">🗑 حذف</button></div></div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function deleteEmployee(id) {
+            if (confirm('⚠️ هل أنت متأكد من حذف هذا الموظف؟')) { employees = employees.filter(e => e.id !== id);
+                renderEmployees();
+                updateDashboard();
+                showToast('🗑 تم الحذف', 'error'); }
+        }
+
+        function exportEmployeesExcel() {
+            const ws = XLSX.utils.json_to_sheet(employees.map(e => ({ 'الكود': e.code, 'الاسم': e.name, 'القسم': e.dept,
+                'المنصب': e.position, 'تاريخ التعيين': e.joinDate, 'الراتب الأساسي': e.baseSalary,
+                'البدلات': e.allowances, 'الحالة': e.status })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'الموظفين');
+            XLSX.writeFile(wb, 'employees.xlsx');
+            showToast('📥 تم تصدير بيانات الموظفين', 'success');
+        }
+
+        // ==================== ATTENDANCE ====================
+        function renderAttendance() {
+            document.getElementById('attendanceTable').innerHTML = `<table><thead><tr><th>الموظف</th><th>التاريخ</th><th>وقت الدخول</th><th>وقت الخروج</th><th>طريقة التسجيل</th><th>الموقع</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>${attendance.slice().reverse().map(a=>`
+            <tr><td>${a.empName}</td><td>${a.date}</td><td>${a.checkIn}</td><td>${a.checkOut||'-'}</td><td>${a.method}</td><td>📍 ${a.location}</td><td><span class="badge ${a.status==='حاضر'?'badge-success':a.status==='متأخر'?'badge-warning':'badge-danger'}">${a.status}</span></td><td><button style="background:#fef2f2;color:#dc2626;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;" onclick="deleteAttendance(${a.id})">🗑</button></td></tr>`).join('')}</tbody></table>`;
+        }
+
+        function recordAttendance() {
+            const emp = employees[Math.floor(Math.random() * employees.length)];
+            if (!emp) { showToast('⚠️ لا يوجد موظفين', 'error'); return; }
+            const now = new Date();
+            const dateStr = now.toISOString().split('T')[0];
+            const timeStr = now.toTimeString().slice(0, 5);
+            const isLate = parseInt(timeStr.split(':')[0]) >= 9;
+            const record = { id: Date.now(), empId: emp.id, empName: emp.name, date: dateStr, checkIn: timeStr,
+                checkOut: '', method: 'تسجيل يدوي', location: 'المقر الرئيسي', status: isLate ? 'متأخر' : 'حاضر' };
+            attendance.push(record);
+            if (isLate) notifications.push({ id: Date.now() + 1, message: `⚠️ حضور متأخر من ${emp.name}`,
+                type: 'attendance', read: false, createdAt: new Date().toISOString() });
+            renderAttendance();
+            updateDashboard();
+            updateNotificationBadges();
+            showToast('✅ تم تسجيل الحضور لـ ' + emp.name, 'success');
+        }
+
+        function deleteAttendance(id) {
+            if (confirm('حذف سجل الحضور هذا؟')) { attendance = attendance.filter(a => a.id !== id);
+                renderAttendance();
+                updateDashboard();
+                showToast('🗑 تم الحذف', 'error'); }
+        }
+
+        // ==================== PAYROLL ====================
+        function renderPayroll() {
+            const deptFilter = document.getElementById('payrollDeptFilter')?.value || 'all';
+            const search = (document.getElementById('payrollSearch')?.value || '').toLowerCase();
+            let filtered = employees.filter(e => e.status === 'نشط');
+            if (deptFilter !== 'all') filtered = filtered.filter(e => e.dept === deptFilter);
+            if (search) filtered = filtered.filter(e => e.name.toLowerCase().includes(search) || e.code.toLowerCase()
+                .includes(search));
+            const depts = [...new Set(employees.map(e => e.dept))];
+            document.getElementById('payrollDeptFilter').innerHTML = '<option value="all">كل الأقسام</option>' + depts.map(d =>
+                `<option>${d}</option>`).join('');
+            const sr = settings.socialInsurance / 100,
+                tr = settings.taxRate / 100;
+            let tG = 0,
+                tA = 0,
+                tD = 0,
+                tS = 0,
+                tT = 0,
+                tN = 0;
+            filtered.forEach(e => { const g = e.baseSalary + e.allowances,
+                    s = Math.round(g * sr),
+                    t = Math.round(g * tr),
+                    d = s + t,
+                    n = g - d;
+                tG += g;
+                tA += e.allowances;
+                tD += d;
+                tS += s;
+                tT += t;
+                tN += n; });
+            document.getElementById('totalNetSalary').textContent = tN.toLocaleString() + ' ر.س';
+            document.getElementById('activeEmployeeCount').textContent = filtered.length;
+            document.getElementById('totalGross').textContent = tG.toLocaleString() + ' ر.س';
+            document.getElementById('totalAllowances').textContent = tA.toLocaleString() + ' ر.س';
+            document.getElementById('totalDeductions').textContent = '-' + tD.toLocaleString() + ' ر.س';
+            document.getElementById('totalSocialIns').textContent = '-' + tS.toLocaleString() + ' ر.س';
+            document.getElementById('totalTax').textContent = '-' + tT.toLocaleString() + ' ر.س';
+            document.getElementById('payrollDetailedList').innerHTML = filtered.length > 0 ? filtered.map(e => { const g = e
+                    .baseSalary + e.allowances,
+                    s = Math.round(g * sr),
+                    t = Math.round(g * tr),
+                    n = g - s - t; return `
+            <div class="employee-salary-row" onclick="showSalaryDetail(${e.id})">
+              <div><span class="emp-name">${e.name}</span> <small>${e.dept} | ${e.position}</small></div>
+              <div class="emp-net">${n.toLocaleString()} ر.س</div></div>`; }).join('') :
+                '<p style="text-align:center;">لا توجد بيانات</p>';
+            renderPayrollCharts();
+        }
+
+        function showSalaryDetail(empId) {
+            const e = employees.find(x => x.id === empId); if (!e) return;
+            const g = e.baseSalary + e.allowances,
+                s = Math.round(g * settings.socialInsurance / 100),
+                t = Math.round(g * settings.taxRate / 100),
+                n = g - s - t;
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>💰 تفاصيل راتب — ${e.name}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body"><div class="salary-breakdown-grid">
+              <div class="salary-item positive"><p>الراتب الأساسي</p><h4>${e.baseSalary.toLocaleString()} ر.س</h4></div>
+              <div class="salary-item positive"><p>البدلات</p><h4>${e.allowances.toLocaleString()} ر.س</h4></div>
+              <div class="salary-item positive"><p>إجمالي الدخل</p><h4>${g.toLocaleString()} ر.س</h4></div>
+              <div class="salary-item deduction"><p>التأمينات (${settings.socialInsurance}%)</p><h4>-${s.toLocaleString()} ر.س</h4></div>
+              <div class="salary-item deduction"><p>الضريبة (${settings.taxRate}%)</p><h4>-${t.toLocaleString()} ر.س</h4></div>
+            </div><div style="text-align:center;margin-top:20px;padding:16px;background:#eef2ff;border-radius:12px;"><p>💵 صافي الراتب</p><h2 style="color:#2563eb;font-size:32px;">${n.toLocaleString()} ر.س</h2></div></div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+        let chartPayrollDept, chartPayrollMonthly;
+
+        function renderPayrollCharts() {
+            const c1 = document.getElementById('chartPayrollByDept'),
+                c2 = document.getElementById('chartPayrollMonthly');
+            if (!c1 || !c2) return;
+            if (chartPayrollDept) chartPayrollDept.destroy(); if (chartPayrollMonthly) chartPayrollMonthly.destroy();
+            const ds = {};
+            employees.filter(e => e.status === 'نشط').forEach(e => { ds[e.dept] = (ds[e.dept] || 0) + e.baseSalary + e
+                    .allowances; });
+            chartPayrollDept = new Chart(c1, { type: 'pie', data: { labels: Object.keys(ds), datasets: [{ data: Object.values(
+                            ds), backgroundColor: ['#2563eb', '#0d9488', '#f59e0b', '#6366f1', '#10b981',
+                            '#ec4899'
+                        ], borderWidth: 1, borderColor: '#fff' }] }, options: { responsive: true,
+                    maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 16,
+                            usePointStyle: true } } } } });
+            const ct = employees.filter(e => e.status === 'نشط').reduce((s, e) => s + e.baseSalary + e.allowances, 0);
+            const md = [Math.round(ct * 0.92), Math.round(ct * 0.95), Math.round(ct * 0.97), ct];
+            chartPayrollMonthly = new Chart(c2, { type: 'line', data: { labels: ['يناير', 'فبراير', 'مارس', 'أبريل'],
+                    datasets: [{ label: 'إجمالي الرواتب', data: md, borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.05)', tension: 0.4, fill: true,
+                        pointBackgroundColor: '#2563eb', pointRadius: 5, borderWidth: 2 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: false, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } } });
+        }
+
+        function exportPayrollExcel() {
+            const ws = XLSX.utils.json_to_sheet(employees.filter(e => e.status === 'نشط').map(e => { const g = e.baseSalary + e
+                    .allowances,
+                    s = Math.round(g * settings.socialInsurance / 100),
+                    t = Math.round(g * settings.taxRate / 100); return { 'الاسم': e.name, 'القسم': e.dept,
+                    'الأساسي': e.baseSalary, 'البدلات': e.allowances, 'التأمينات': s, 'الضريبة': t,
+                    'الصافي': g - s - t }; }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'الرواتب');
+            XLSX.writeFile(wb, 'payroll_report.xlsx');
+            showToast('📥 تم تصدير تقرير الرواتب', 'success');
+        }
+
+        function exportPayrollPDF() { const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text('تقرير الرواتب', 10, 10);
+            doc.save('payroll.pdf');
+            showToast('📕 تم تصدير PDF', 'success'); }
+
+        // ==================== LEAVES ====================
+        function renderLeaves() {
+            document.getElementById('leavesTable').innerHTML = `<table><thead><tr><th>الموظف</th><th>النوع</th><th>من</th><th>إلى</th><th>الأيام</th><th>السبب</th><th>الحالة</th><th>المعتمد</th><th>المصدر</th><th>إجراءات</th></tr></thead><tbody>${leaves.map(l=>`
+            <tr><td>${l.empName}</td><td>${l.type}</td><td>${l.startDate}</td><td>${l.endDate}</td><td>${l.days} يوم</td><td>${l.reason||'—'}</td><td><span class="badge ${l.status==='معتمدة'?'badge-success':l.status==='مرفوضة'?'badge-danger':'badge-warning'}">${l.status}</span></td><td>${l.approver||'—'}</td><td><span class="badge badge-info">${l.source||'مكتب HR'}</span></td><td class="actions-cell">${l.status==='معلقة'?`<button style="background:#ecfdf5;color:#059669;" onclick="approveLeave(${l.id})">✅ قبول</button><button style="background:#fef2f2;color:#dc2626;" onclick="rejectLeave(${l.id})">❌ رفض</button>`:'—'} <button style="background:#fef2f2;color:#dc2626;" onclick="deleteLeave(${l.id})">🗑</button></td></tr>`).join('')}</tbody></table>`;
+            document.getElementById('approvalWorkflow').innerHTML = leaves.filter(l => l.status === 'معلقة').map(l =>
+                `<div style="background:#fffbeb;padding:10px 14px;border-radius:8px;margin-bottom:8px;font-size:13px;">⏳ ${l.empName} — ${l.type} (${l.days} يوم) — بانتظار الموافقة</div>`
+                ).join('') || '<p style="color:#64748b;">لا توجد طلبات معلقة</p>';
+        }
+
+        function openLeaveModal() {
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>📅 طلب إجازة جديد</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body"><form onsubmit="submitLeave(event)">
+              <div class="form-group"><label>الموظف</label><select id="lfEmp">${employees.filter(e=>e.status==='نشط').map(e=>`<option value="${e.id}">${e.name} — ${e.dept}</option>`).join('')}</select></div>
+              <div class="form-row"><div class="form-group"><label>النوع</label><select id="lfType"><option>سنوية</option><option>مرضية</option><option>طارئة</option><option>أمومة</option><option>دراسية</option></select></div><div class="form-group"><label>الأيام</label><input type="number" id="lfDays" value="1" min="1" required></div></div>
+              <div class="form-row"><div class="form-group"><label>تاريخ البداية</label><input type="date" id="lfStart" required></div><div class="form-group"><label>تاريخ النهاية</label><input type="date" id="lfEnd" required></div></div>
+              <div class="form-group"><label>السبب</label><textarea id="lfReason" rows="2" required></textarea></div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">📤 تقديم الطلب</button></form></div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function submitLeave(e) {
+            e.preventDefault();
+            const empId = parseInt(document.getElementById('lfEmp').value);
+            const emp = employees.find(x => x.id === empId);
+            const ld = { id: Date.now(), empId, empName: emp?.name || '', type: document.getElementById('lfType').value,
+                startDate: document.getElementById('lfStart').value, endDate: document.getElementById('lfEnd').value,
+                days: parseInt(document.getElementById('lfDays').value), reason: document.getElementById('lfReason').value,
+                status: 'معلقة', approver: '-', source: 'مكتب HR', appliedDate: new Date().toISOString().split('T')[0] };
+            leaves.push(ld);
+            notifications.push({ id: Date.now() + 1, message: `📅 طلب إجازة جديد من ${emp?.name}`, type: 'leave_request',
+                read: false, createdAt: new Date().toISOString() });
+            closeModal();
+            renderLeaves();
+            updateDashboard();
+            updateNotificationBadges();
+            showToast('📤 تم تقديم طلب الإجازة', 'success');
+        }
+
+        function approveLeave(id) { const l = leaves.find(x => x.id === id); if (l) { l.status = 'معتمدة';
+                l.approver = currentUser?.name || 'المسؤول';
+                notifications.push({ id: Date.now(), message: `✅ تمت الموافقة على إجازة ${l.empName}`,
+                    type: 'leave_approved', read: false, createdAt: new Date().toISOString() });
+                renderLeaves();
+                updateDashboard();
+                updateNotificationBadges();
+                showToast('✅ تمت الموافقة', 'success'); } }
+
+        function rejectLeave(id) { const l = leaves.find(x => x.id === id); if (l) { l.status = 'مرفوضة';
+                l.approver = currentUser?.name || 'المسؤول';
+                notifications.push({ id: Date.now(), message: `❌ تم رفض إجازة ${l.empName}`, type: 'leave_rejected',
+                    read: false, createdAt: new Date().toISOString() });
+                renderLeaves();
+                updateDashboard();
+                updateNotificationBadges();
+                showToast('❌ تم الرفض', 'error'); } }
+
+        function deleteLeave(id) { if (confirm('حذف طلب الإجازة هذا؟')) { leaves = leaves.filter(l => l.id !== id);
+                renderLeaves();
+                updateDashboard();
+                showToast('🗑 تم الحذف', 'error'); } }
+
+        // ==================== PERFORMANCE ====================
+        function renderPerformance() {
+            const allScores = performances.map(p => p.score);
+            const avgScore = allScores.length > 0 ? Math.round(allScores.reduce((a, b) => a + b, 0) / allScores.length) : 0;
+            document.getElementById('avgPerformanceScore').textContent = avgScore;
+            document.getElementById('excellentCount').textContent = performances.filter(p => p.score >= 90).length;
+            document.getElementById('goodCount').textContent = performances.filter(p => p.score >= 70 && p.score < 90).length;
+            document.getElementById('totalEvalCount').textContent = performances.length;
+            const circle = document.getElementById('avgScoreCircle'); if (circle) { const deg = (avgScore / 100) * 360;
+                circle.style.background =
+                `conic-gradient(#10b981 0deg, #10b981 ${deg}deg, #e2e8f0 ${deg}deg, #e2e8f0 360deg)`; }
+            document.getElementById('performanceReviewsList').innerHTML = performances.slice().reverse().map(p => `
+            <div class="performance-review-card">
+              <div><strong>${p.empName}</strong> <small>${p.dept||''}</small> <span class="badge ${p.score>=90?'badge-success':p.score>=70?'badge-info':'badge-warning'}">${p.rating}</span></div>
+              <div style="display:flex;align-items:center;gap:16px;margin:12px 0;"><div style="font-size:28px;font-weight:700;color:${p.score>=90?'#10b981':p.score>=70?'#2563eb':'#f59e0b'};">${p.score}/100</div><div style="flex:1;"><div class="progress-bar"><div class="progress-fill ${p.score>=90?'high':p.score>=70?'medium':'low'}" style="width:${p.score}%;"></div></div></div></div>
+              <div style="display:flex;gap:24px;font-size:12px;"><div>💪 ${p.strengths||'—'}</div><div>📈 ${p.improvements||'—'}</div></div>
+              <div style="font-size:12px;color:#64748b;margin-top:8px;">📅 ${p.quarter} | 👤 ${p.reviewer} | ${p.date}</div>
+              <button style="margin-top:8px;background:#fef2f2;color:#dc2626;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;" onclick="deletePerformance(${p.id})">🗑 حذف</button></div>`).join('') ||
+                '<p style="text-align:center;">لا توجد تقييمات</p>';
+            renderPerformanceCharts();
+        }
+
+        function openPerformanceModal() {
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>⭐ تقييم أداء جديد</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body"><form onsubmit="submitPerformance(event)">
+              <div class="form-group"><label>الموظف</label><select id="pfEmp">${employees.filter(e=>e.status==='نشط').map(e=>`<option value="${e.id}">${e.name} — ${e.dept}</option>`).join('')}</select></div>
+              <div class="form-row"><div class="form-group"><label>الربع</label><select id="pfQuarter"><option>Q1-2026</option><option>Q2-2026</option></select></div><div class="form-group"><label>الدرجة (0-100)</label><input type="number" id="pfScore" value="85" min="0" max="100" required></div></div>
+              <div class="form-group"><label>التقييم</label><select id="pfRating"><option>ممتاز</option><option>جيد جداً</option><option>جيد</option><option>مقبول</option><option>ضعيف</option></select></div>
+              <div class="form-row"><div class="form-group"><label>نقاط القوة</label><input id="pfStrengths"></div><div class="form-group"><label>تحسينات</label><input id="pfImprovements"></div></div>
+              <div class="form-group"><label>المقيم</label><input id="pfReviewer" value="${currentUser?.name||'المسؤول'}" required></div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">💾 حفظ التقييم</button></form></div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function submitPerformance(e) {
+            e.preventDefault();
+            const empId = parseInt(document.getElementById('pfEmp').value);
+            const emp = employees.find(x => x.id === empId);
+            const pd = { id: Date.now(), empId, empName: emp?.name || '', dept: emp?.dept || '', quarter: document
+                    .getElementById('pfQuarter').value, score: parseInt(document.getElementById('pfScore').value),
+                rating: document.getElementById('pfRating').value, reviewer: document.getElementById('pfReviewer').value,
+                strengths: document.getElementById('pfStrengths').value, improvements: document.getElementById(
+                    'pfImprovements').value, date: new Date().toISOString().split('T')[0] };
+            performances.push(pd);
+            closeModal();
+            renderPerformance();
+            showToast('⭐ تم حفظ التقييم', 'success');
+        }
+
+        function deletePerformance(id) { if (confirm('حذف هذا التقييم؟')) { performances = performances.filter(p => p.id !== id);
+                renderPerformance();
+                showToast('🗑 تم الحذف', 'error'); } }
+        let chartPerfDist, chartPerfQuarterly, chartPerfDept;
+
+        function renderPerformanceCharts() {
+            const c1 = document.getElementById('chartPerfDistribution'),
+                c2 = document.getElementById('chartPerfQuarterly'),
+                c3 = document.getElementById('chartPerfByDept');
+            if (!c1 || !c2 || !c3) return;
+            if (chartPerfDist) chartPerfDist.destroy(); if (chartPerfQuarterly) chartPerfQuarterly.destroy(); if (chartPerfDept)
+                chartPerfDept.destroy();
+            const ranges = { 'ممتاز (90-100)': performances.filter(p => p.score >= 90).length,
+                'جيد (70-89)': performances.filter(p => p.score >= 70 && p.score < 90).length,
+                'أقل من 70': performances.filter(p => p.score < 70).length };
+            chartPerfDist = new Chart(c1, { type: 'bar', data: { labels: Object.keys(ranges), datasets: [{ label: 'عدد الموظفين',
+                        data: Object.values(ranges), backgroundColor: ['#10b981', '#2563eb', '#f59e0b'],
+                        borderRadius: 6, borderSkipped: false }] }, options: { responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } } } } });
+            const qs = ['Q4-2025', 'Q1-2026'];
+            const qSc = qs.map(q => { const p = performances.filter(x => x.quarter === q); return p.length > 0 ? Math.round(p
+                    .reduce((a, b) => a + b.score, 0) / p.length) : 0; });
+            chartPerfQuarterly = new Chart(c2, { type: 'line', data: { labels: qs, datasets: [{ label: 'متوسط الدرجة',
+                        data: qSc, borderColor: '#2563eb', tension: 0.4, fill: true,
+                        backgroundColor: 'rgba(37, 99, 235, 0.05)', pointBackgroundColor: '#2563eb', pointRadius: 6,
+                        borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } } } } });
+            const dp = {};
+            performances.forEach(p => { if (!dp[p.dept]) dp[p.dept] = [];
+                dp[p.dept].push(p.score); });
+            const da = Object.fromEntries(Object.entries(dp).map(([k, v]) => [k, Math.round(v.reduce((a, b) => a + b, 0) / v
+                .length)]));
+            chartPerfDept = new Chart(c3, { type: 'bar', data: { labels: Object.keys(da), datasets: [{ label: 'متوسط الدرجة',
+                        data: Object.values(da), backgroundColor: ['#2563eb', '#0d9488', '#f59e0b', '#10b981',
+                            '#ec4899'
+                        ], borderRadius: 6, borderSkipped: false }] }, options: { responsive: true,
+                    maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100,
+                        grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } } } });
+        }
+
+        // ==================== EMPLOYEE REQUESTS ====================
+        function renderEmployeeRequests() {
+            const pending = employeeRequests.filter(r => r.status === 'معلقة');
+            const processed = employeeRequests.filter(r => r.status !== 'معلقة');
+            document.getElementById('employeeRequestsTable').innerHTML = pending.length > 0 ? `<table><thead><tr><th>الموظف</th><th>النوع</th><th>التفاصيل</th><th>التاريخ</th><th>المصدر</th><th>إجراءات</th></tr></thead><tbody>${pending.map(r=>`
+            <tr><td><strong>${r.empName}</strong></td><td><span class="badge badge-warning">${r.type}</span></td><td>${r.details}</td><td>${r.date}</td><td><span class="badge badge-info">${r.source}</span></td><td><button class="btn btn-sm btn-success" onclick="processRequest(${r.id},'approved')">✅ قبول</button> <button class="btn btn-sm btn-danger" onclick="processRequest(${r.id},'rejected')">❌ رفض</button></td></tr>`).join('')}</tbody></table>` :
+                '<p style="text-align:center;">لا توجد طلبات معلقة</p>';
+            document.getElementById('processedRequestsTable').innerHTML = processed.length > 0 ?
+                `<table><thead><tr><th>الموظف</th><th>النوع</th><th>التفاصيل</th><th>التاريخ</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>${processed.slice(-15).reverse().map(r=>`
+            <tr><td>${r.empName}</td><td>${r.type}</td><td>${r.details}</td><td>${r.date}</td><td><span class="badge ${r.status==='approved'?'badge-success':'badge-danger'}">${r.status==='approved'?'مقبول':'مرفوض'}</span></td><td><button style="background:#fef2f2;color:#dc2626;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;" onclick="deleteRequest(${r.id})">🗑</button></td></tr>`).join('')}</tbody></table>` :
+                '<p style="text-align:center;">لا توجد طلبات معالجة</p>';
+        }
+
+        function processRequest(rid, action) {
+            const r = employeeRequests.find(x => x.id === rid); if (!r) return;
+            r.status = action;
+            r.read = true;
+            r.processedBy = currentUser?.name || 'المسؤول';
+            r.processedAt = new Date().toISOString();
+            notifications.push({ id: Date.now(), message: `${action==='approved'?'✅ تمت الموافقة':'❌ تم رفض'} ${r.type} من ${r.empName}`,
+                type: r.type, read: false, createdAt: new Date().toISOString() });
+            updateNotificationBadges();
+            renderEmployeeRequests();
+            updateDashboard();
+            showToast(`${action==='approved'?'✅ تمت الموافقة':'❌ تم الرفض'}`, action === 'approved' ? 'success' : 'error');
+        }
+
+        function deleteRequest(id) { if (confirm('حذف هذا الطلب؟')) { employeeRequests = employeeRequests.filter(r => r.id !==
+                id);
+                renderEmployeeRequests();
+                showToast('🗑 تم الحذف', 'error'); } }
+
+        // ==================== REPORTS ====================
+        function destroyReportCharts() { Object.values(reportChartInstances).forEach(c => { try { c.destroy(); } catch (
+            e) {} });
+            reportChartInstances = {}; }
+
+        function renderReports() {
+            document.getElementById('reportLastUpdate').textContent = new Date().toLocaleString('ar-SA');
+            document.getElementById('reportTotalEmployees').textContent = employees.filter(e => e.status === 'نشط').length +
+                ' موظف نشط';
+            document.getElementById('reportSummaryGrid').innerHTML = `
+            <div class="report-summary-item"><div class="rs-value">${attendance.length}</div><div class="rs-label">📋 سجلات الحضور</div></div>
+            <div class="report-summary-item"><div class="rs-value">${leaves.length}</div><div class="rs-label">📅 طلبات الإجازات</div></div>
+            <div class="report-summary-item"><div class="rs-value">${performances.length>0?Math.round(performances.reduce((a,b)=>a+b.score,0)/performances.length):0}%</div><div class="rs-label">⭐ متوسط الأداء</div></div>
+            <div class="report-summary-item"><div class="rs-value">${employees.filter(e=>e.status==='نشط').reduce((s,e)=>s+e.baseSalary+e.allowances,0).toLocaleString()}</div><div class="rs-label">💰 إجمالي الرواتب</div></div>`;
+        }
+
+        // ==================== ORGANIZATIONAL ====================
+        function renderOrganizational() {
+            const dg = {};
+            employees.forEach(e => { if (!dg[e.dept]) dg[e.dept] = [];
+                dg[e.dept].push(e); });
+            let html = '';
+            for (let dept in dg) { const m = dg[dept];
+                html +=
+                    `<div class="dept-block"><h3 style="color:#2563eb;">📁 ${dept}</h3><ul style="list-style:none;padding-right:20px;">${m.map(e=>`<li style="padding:4px 0;">${e.name} - ${e.position}</li>`).join('')}</ul></div>`; }
+            document.getElementById('orgTreeContainer').innerHTML = html || '<p>لا يوجد موظفين</p>';
+        }
+
+        // ==================== TRAINING & ASSETS ====================
+        function renderTraining() {
+            document.getElementById('trainingTable').innerHTML = trainings.length > 0 ? `<table><thead><tr><th>الدورة</th><th>المزود</th><th>من</th><th>إلى</th><th>المسجلين</th><th>التكلفة</th><th>الحالة</th></tr></thead><tbody>${trainings.map(t=>`
+            <tr><td>${t.title}</td><td>${t.provider}</td><td>${t.startDate}</td><td>${t.endDate}</td><td>${t.enrolled.length}/${t.maxCapacity}</td><td>${t.cost.toLocaleString()} ر.س</td><td>${t.status}</td></tr>`).join('')}</tbody></table>` :
+                '<p>لا توجد دورات</p>';
+        }
+
+        function openTrainingModal() {
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>🎓 إضافة دورة تدريبية</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body"><form onsubmit="addTraining(event)">
+              <div class="form-row"><div class="form-group"><label>عنوان الدورة</label><input id="trTitle" required></div><div class="form-group"><label>المزود</label><input id="trProvider" required></div></div>
+              <div class="form-row"><div class="form-group"><label>تاريخ البداية</label><input type="date" id="trStart" required></div><div class="form-group"><label>تاريخ النهاية</label><input type="date" id="trEnd" required></div></div>
+              <div class="form-row"><div class="form-group"><label>السعة</label><input type="number" id="trCapacity" value="20"></div><div class="form-group"><label>التكلفة</label><input type="number" id="trCost" value="5000"></div></div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">💾 حفظ</button></form></div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function addTraining(e) {
+            e.preventDefault();
+            trainings.push({ id: Date.now(), title: document.getElementById('trTitle').value, provider: document.getElementById(
+                    'trProvider').value, startDate: document.getElementById('trStart').value, endDate: document
+                .getElementById('trEnd').value, enrolled: [], maxCapacity: parseInt(document.getElementById('trCapacity')
+                    .value), cost: parseInt(document.getElementById('trCost').value), status: 'مفتوح' });
+            closeModal();
+            renderTraining();
+            showToast('✅ تمت إضافة الدورة', 'success');
+        }
+
+        function renderAssets() {
+            document.getElementById('assetsTable').innerHTML = assets.length > 0 ? `<table><thead><tr><th>الأصل</th><th>الرقم التسلسلي</th><th>الفئة</th><th>مُسند إلى</th><th>القيمة</th><th>الحالة</th></tr></thead><tbody>${assets.map(a=>`
+            <tr><td>${a.name}</td><td>${a.serialNumber}</td><td>${a.category}</td><td>${a.assignedName||'-'}</td><td>${a.value.toLocaleString()} ر.س</td><td>${a.status}</td></tr>`).join('')}</tbody></table>` :
+                '<p>لا توجد أصول</p>';
+        }
+
+        function openAssetModal() {
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>💻 إضافة أصل جديد</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body"><form onsubmit="addAsset(event)">
+              <div class="form-row"><div class="form-group"><label>اسم الأصل</label><input id="asName" required></div><div class="form-group"><label>الرقم التسلسلي</label><input id="asSerial" required></div></div>
+              <div class="form-row"><div class="form-group"><label>الفئة</label><select id="asCategory"><option>أجهزة حاسب</option><option>طابعات</option><option>أثاث</option><option>مركبات</option></select></div><div class="form-group"><label>القيمة</label><input type="number" id="asValue" value="5000"></div></div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">💾 حفظ</button></form></div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function addAsset(e) {
+            e.preventDefault();
+            assets.push({ id: Date.now(), name: document.getElementById('asName').value, serialNumber: document.getElementById(
+                    'asSerial').value, category: document.getElementById('asCategory').value, assignedTo: null,
+                assignedName: '-', purchaseDate: new Date().toISOString().split('T')[0], value: parseInt(document
+                    .getElementById('asValue').value), status: 'متاح' });
+            closeModal();
+            renderAssets();
+            showToast('✅ تمت إضافة الأصل', 'success');
+        }
+
+        // ==================== SETTINGS ====================
+        function loadSettingsForm() {
+            document.getElementById('settingCompany').value = settings.companyName || '';
+            document.getElementById('settingEmail').value = settings.email || '';
+            document.getElementById('settingSocialIns').value = settings.socialInsurance || 11;
+            document.getElementById('settingTaxRate').value = settings.taxRate || 5;
+        }
+
+        function saveSettings() {
+            settings.companyName = document.getElementById('settingCompany').value;
+            settings.email = document.getElementById('settingEmail').value;
+            settings.socialInsurance = parseInt(document.getElementById('settingSocialIns').value) || 11;
+            settings.taxRate = parseInt(document.getElementById('settingTaxRate').value) || 5;
+            renderPayroll();
+            showToast('💾 تم حفظ جميع الإعدادات', 'success');
+        }
+
+        // ==================== EXPORT ====================
+        function exportPDF() { const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'landscape' });
+            doc.setFontSize(18);
+            doc.text('تقرير HRMS Pro v6.1', 140, 20, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text(`الموظفين: ${employees.length} | الحضور: ${attendance.length} | الإجازات: ${leaves.length} | التقييمات: ${performances.length}`,
+                140, 35, { align: 'center' });
+            let y = 50;
+            employees.forEach((e, i) => { if (y > 180) { doc.addPage();
+                    y = 20; }
+                doc.setFontSize(10);
+                doc.text(`${i+1}. ${e.name} — ${e.dept} — ${e.baseSalary.toLocaleString()} ر.س`, 15, y);
+                y += 7; });
+            doc.save('hrms_full_report.pdf');
+            showToast('📕 تم تصدير PDF', 'success'); }
+
+        function exportExcel() { const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(employees), 'الموظفين');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(attendance), 'الحضور');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(leaves), 'الإجازات');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(performances), 'التقييم');
+            XLSX.writeFile(wb, 'hrms_complete_report.xlsx');
+            showToast('📗 تم تصدير Excel', 'success'); }
+
+        // ==================== MODAL & TOAST ====================
+        function closeModal() { document.getElementById('modalOverlay').classList.remove('active');
+            document.getElementById('modalContent').innerHTML = ''; }
+        document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+        document.getElementById('logoutConfirmOverlay').addEventListener('click', function(e) { if (e.target === this)
+            cancelLogout(); });
+
+        function showToast(m, t) { const el = document.getElementById('toast');
+            el.textContent = m;
+            el.className = 'toast show ' + (t || 'success');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('show'), 3500); }
+        document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { closeModal();
+                cancelLogout(); } });
+
+        // ==================== Mr.HR AI ASSISTANT ENGINE ====================
+        function toggleMrHR() {
+            const panel = document.getElementById('mrhrPanel');
+            panel.classList.toggle('open');
+            if (panel.classList.contains('open')) {
+                document.getElementById('mrhrInput').focus();
+                scrollMrHRToBottom();
+            }
+        }
+
+        function clearMrHRChat() {
+            const conv = document.getElementById('mrhrConversation');
+            conv.innerHTML = `
+            <div class="mrhr-bubble bot">
+              👋 مرحباً! أنا <strong>Mr.HR</strong>، مساعدك الذكي. كيف يمكنني مساعدتك اليوم؟
+              <span class="bubble-time">${new Date().toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})}</span>
+            </div>
+            <div class="mrhr-suggestions" id="mrhrSuggestions">
+              <span class="mrhr-suggestion-chip" onclick="askMrHR('من هو أفضل موظف من حيث الأداء؟')">🏆 أفضل موظف</span>
+              <span class="mrhr-suggestion-chip" onclick="askMrHR('ما هو متوسط الرواتب في كل قسم؟')">💰 متوسط الرواتب</span>
+              <span class="mrhr-suggestion-chip" onclick="askMrHR('من لديه إجازات معلقة؟')">📅 إجازات معلقة</span>
+              <span class="mrhr-suggestion-chip" onclick="askMrHR('نصائح لتحسين أداء الموظفين')">📈 نصائح مهنية</span>
+              <span class="mrhr-suggestion-chip" onclick="askMrHR('تحليل سريع للقوى العاملة')">📊 تحليل القوى العاملة</span>
+              <span class="mrhr-suggestion-chip" onclick="askMrHR('توصيات لتطوير الموارد البشرية')">💡 توصيات تطوير</span>
+            </div>`;
+            scrollMrHRToBottom();
+        }
+
+        function askMrHR(question) {
+            const input = document.getElementById('mrhrInput');
+            const query = question || input.value.trim();
+            if (!query) return;
+
+            const conv = document.getElementById('mrhrConversation');
+            // إزالة الاقتراحات القديمة
+            const oldSugg = conv.querySelector('#mrhrSuggestions');
+            if (oldSugg) oldSugg.remove();
+
+            const timeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+
+            // إضافة رسالة المستخدم
+            const userBubble = document.createElement('div');
+            userBubble.className = 'mrhr-bubble user';
+            userBubble.innerHTML = `${query}<span class="bubble-time">${timeStr}</span>`;
+            conv.appendChild(userBubble);
+
+            // إظهار مؤشر الكتابة
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'mrhr-typing';
+            typingDiv.innerHTML = '<span></span><span></span><span></span>';
+            conv.appendChild(typingDiv);
+            scrollMrHRToBottom();
+
+            // تفريغ الإدخال
+            if (!question) input.value = '';
+
+            // معالجة الاستفسار بعد تأخير بسيط لمحاكاة التفكير
+            setTimeout(() => {
+                typingDiv.remove();
+                const response = processUserQuery(query);
+                const botBubble = document.createElement('div');
+                botBubble.className = 'mrhr-bubble bot';
+                botBubble.innerHTML = response + `<span class="bubble-time">${new Date().toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})}</span>`;
+                conv.appendChild(botBubble);
+
+                // إضافة اقتراحات متابعة
+                addFollowUpSuggestions(conv, query);
+
+                scrollMrHRToBottom();
+            }, 800 + Math.random() * 600);
+        }
+
+        function processUserQuery(query) {
+            const q = query.toLowerCase().trim();
+            const activeEmps = employees.filter(e => e.status === 'نشط');
+
+            // ========== تحليل أفضل موظف ==========
+            if (q.includes('أفضل موظف') || q.includes('الموظف المتميز') || q.includes('اعلى تقييم') || q.includes('الأعلى أداء')) {
+                const best = [...performances].sort((a, b) => b.score - a.score)[0];
+                if (best) {
+                    const emp = employees.find(e => e.id === best.empId);
+                    const deptPerfs = performances.filter(p => p.dept === best.dept);
+                    const deptAvg = deptPerfs.length > 0 ? Math.round(deptPerfs.reduce((s, p) => s + p.score, 0) / deptPerfs
+                        .length) : 0;
+                    return `🏆 <strong>أفضل موظف من حيث الأداء:</strong><br><br>
+              👤 <strong>${best.empName}</strong><br>
+              📁 القسم: ${best.dept}<br>
+              ⭐ التقييم: ${best.score}/100 (${best.rating})<br>
+              📅 الربع: ${best.quarter}<br>
+              💪 نقاط القوة: ${best.strengths || 'غير محدد'}<br>
+              📈 متوسط القسم: ${deptAvg}/100<br><br>
+              💡 <em>توصية: ${best.score >= 90 ? 'يستحق الترقية والنظر في زيادة الراتب' : 'يحتاج إلى تحفيز إضافي لتحسين الأداء'}</em>`;
+                }
+                return '⚠️ لا توجد تقييمات كافية لتحديد أفضل موظف. يُنصح بإجراء تقييمات دورية.';
+            }
+
+            // ========== متوسط الرواتب ==========
+            if (q.includes('متوسط الرواتب') || q.includes('متوسط الراتب') || q.includes('الرواتب حسب القسم')) {
+                const deptSalaries = {};
+                activeEmps.forEach(e => {
+                    if (!deptSalaries[e.dept]) deptSalaries[e.dept] = [];
+                    deptSalaries[e.dept].push(e.baseSalary + e.allowances);
+                });
+                let resp =
+                    '💰 <strong>متوسط الرواتب حسب القسم:</strong><br><br>';
+                for (const [dept, sals] of Object.entries(deptSalaries)) {
+                    const avg = Math.round(sals.reduce((a, b) => a + b, 0) / sals.length);
+                    resp += `📁 <strong>${dept}:</strong> ${avg.toLocaleString()} ر.س (${sals.length} موظفين)<br>`;
+                }
+                const overallAvg = Math.round(activeEmps.reduce((s, e) => s + e.baseSalary + e.allowances, 0) / activeEmps
+                    .length);
+                resp +=
+                    `<br>📊 <strong>المتوسط العام:</strong> ${overallAvg.toLocaleString()} ر.س`;
+                return resp;
+            }
+
+            // ========== إجازات معلقة ==========
+            if (q.includes('إجازات معلقة') || q.includes('من لديه إجازة') || q.includes('طلبات الإجازة')) {
+                const pending = leaves.filter(l => l.status === 'معلقة');
+                if (pending.length === 0) return '✅ لا توجد إجازات معلقة حالياً. جميع الطلبات تمت معالجتها.';
+                return `📅 <strong>الإجازات المعلقة (${pending.length}):</strong><br><br>` + pending.map(l => `
+              👤 ${l.empName} — ${l.type}<br>
+              📆 من ${l.startDate} إلى ${l.endDate} (${l.days} يوم)<br>
+              📝 السبب: ${l.reason || 'غير محدد'}<br>
+              🔗 المصدر: ${l.source || 'مكتب HR'}<br>`).join('<br>') +
+                    `<br>💡 <em>يُنصح بمراجعة هذه الطلبات واتخاذ القرار المناسب.</em>`;
+            }
+
+            // ========== نصائح مهنية ==========
+            if (q.includes('نصيحة') || q.includes('توصية') || q.includes('تحسين الأداء') || q.includes('تطوير')) {
+                const lowPerfs = performances.filter(p => p.score < 75);
+                let resp = '📈 <strong>نصائح واستشارات مهنية:</strong><br><br>';
+                resp += '🔹 <strong>لتحسين أداء الموظفين:</strong><br>';
+                resp += '• إجراء اجتماعات دورية فردية (One-on-One)<br>';
+                resp += '• وضع أهداف SMART واضحة وقابلة للقياس<br>';
+                resp += '• تقديم تغذية راجعة بناءة بشكل منتظم<br>';
+                resp += '• الاستثمار في التدريب والتطوير المهني<br><br>';
+                if (lowPerfs.length > 0) {
+                    resp += `⚠️ <strong>يوجد ${lowPerfs.length} موظفين بحاجة إلى تحسين:</strong><br>`;
+                    lowPerfs.forEach(p => {
+                        resp +=
+                            `• ${p.empName} (${p.dept}) — ${p.score}/100 — تحسين: ${p.improvements || 'غير محدد'}<br>`;
+                    });
+                }
+                resp += '<br>🔹 <strong>لتحسين بيئة العمل:</strong><br>';
+                resp += '• تعزيز ثقافة التقدير والاعتراف بالإنجازات<br>';
+                resp += '• تشجيع التوازن بين العمل والحياة الشخصية<br>';
+                resp += '• تطبيق نظام مكافآت وحوافز عادل<br>';
+                resp += '• توفير مسارات واضحة للتطور الوظيفي<br>';
+                return resp;
+            }
+
+            // ========== تحليل القوى العاملة ==========
+            if (q.includes('تحليل') || q.includes('القوى العاملة') || q.includes('إحصائيات') || q.includes('ملخص')) {
+                const totalGross = activeEmps.reduce((s, e) => s + e.baseSalary + e.allowances, 0);
+                const avgPerf = performances.length > 0 ? Math.round(performances.reduce((s, p) => s + p.score, 0) / performances
+                    .length) : 0;
+                const pendingLeaves = leaves.filter(l => l.status === 'معلقة').length;
+                const pendingReqs = employeeRequests.filter(r => r.status === 'معلقة').length;
+                return `📊 <strong>تحليل سريع للقوى العاملة:</strong><br><br>
+            👥 إجمالي الموظفين النشطين: <strong>${activeEmps.length}</strong><br>
+            📁 عدد الأقسام: <strong>${new Set(activeEmps.map(e=>e.dept)).size}</strong><br>
+            💰 إجمالي فاتورة الرواتب: <strong>${totalGross.toLocaleString()} ر.س</strong><br>
+            ⭐ متوسط تقييم الأداء: <strong>${avgPerf}/100</strong><br>
+            📅 إجازات معلقة: <strong>${pendingLeaves}</strong><br>
+            📥 طلبات معلقة: <strong>${pendingReqs}</strong><br>
+            🎓 دورات تدريبية نشطة: <strong>${trainings.filter(t=>t.status==='مفتوح').length}</strong><br>
+            💻 أصول مسندة: <strong>${assets.filter(a=>a.status==='مُسند').length}</strong><br><br>
+            💡 <em>الوضع العام: ${avgPerf>=80?'✅ الأداء العام ممتاز ويبشر بالخير':avgPerf>=65?'⚠️ أداء مقبول مع وجود فرص للتحسين':'🔴 يحتاج إلى تدخل عاجل لتحسين الأداء'}</em>`;
+            }
+
+            // ========== رواتب موظف محدد ==========
+            const empByName = activeEmps.find(e => q.includes(e.name.toLowerCase()));
+            if (empByName || q.includes('راتب') && q.includes('كم')) {
+                const emp = empByName || activeEmps.find(e => q.includes(e.name.split(' ')[0].toLowerCase()));
+                if (emp) {
+                    const gross = emp.baseSalary + emp.allowances;
+                    const social = Math.round(gross * settings.socialInsurance / 100);
+                    const tax = Math.round(gross * settings.taxRate / 100);
+                    const net = gross - social - tax;
+                    return `💵 <strong>تفاصيل راتب ${emp.name}:</strong><br><br>
+              📁 القسم: ${emp.dept} | ${emp.position}<br>
+              💰 الراتب الأساسي: ${emp.baseSalary.toLocaleString()} ر.س<br>
+              📈 البدلات: ${emp.allowances.toLocaleString()} ر.س<br>
+              📊 إجمالي الدخل: ${gross.toLocaleString()} ر.س<br>
+              🏦 الخصومات (تأمينات ${settings.socialInsurance}% + ضريبة ${settings.taxRate}%): ${(social+tax).toLocaleString()} ر.س<br>
+              💵 <strong>صافي الراتب: ${net.toLocaleString()} ر.س</strong><br><br>
+              💡 <em>${net > 20000 ? 'الراتب في النطاق الممتاز' : net > 12000 ? 'الراتب في النطاق الجيد' : 'قد يحتاج إلى مراجعة لتحسين التنافسية'}</em>`;
+                }
+            }
+
+            // ========== تقييم موظف ==========
+            const empPerfs = performances.filter(p => q.includes(p.empName.toLowerCase()));
+            if (empPerfs.length > 0 || (q.includes('تقييم') && q.includes('أداء'))) {
+                if (empPerfs.length > 0) {
+                    const latest = empPerfs.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+                    const avg = Math.round(empPerfs.reduce((s, p) => s + p.score, 0) / empPerfs.length);
+                    return `⭐ <strong>تقييم ${latest.empName}:</strong><br><br>
+              📊 آخر تقييم: ${latest.score}/100 (${latest.rating})<br>
+              📅 التاريخ: ${latest.date} | ${latest.quarter}<br>
+              📈 متوسط التقييمات: ${avg}/100 (${empPerfs.length} تقييم)<br>
+              💪 نقاط القوة: ${latest.strengths || 'غير محدد'}<br>
+              🔧 مجالات التحسين: ${latest.improvements || 'غير محدد'}<br>
+              👤 المقيم: ${latest.reviewer}<br><br>
+              💡 <em>${latest.score>=90?'أداء استثنائي — يُنصح بالمكافأة':latest.score>=70?'أداء جيد — يحتاج إلى تحفيز':'يحتاج إلى خطة تطوير عاجلة'}</em>`;
+                }
+            }
+
+            // ========== مقارنة موظفين ==========
+            if (q.includes('مقارنة') || q.includes('قارن')) {
+                const names = activeEmps.map(e => e.name.split(' ')[0]);
+                const mentioned = names.filter(n => q.includes(n.toLowerCase()));
+                if (mentioned.length >= 2) {
+                    const emps = mentioned.map(n => activeEmps.find(e => e.name.includes(n))).filter(Boolean);
+                    if (emps.length >= 2) {
+                        let resp =
+                        '⚖️ <strong>مقارنة سريعة:</strong><br><br>';
+                        emps.forEach(e => {
+                            const gross = e.baseSalary + e.allowances;
+                            const perf = performances.filter(p => p.empId === e.id);
+                            const avgScore = perf.length > 0 ? Math.round(perf.reduce((s, p) => s + p.score,
+                                0) / perf.length) : '—';
+                            resp +=
+                                `👤 ${e.name} | 💰 ${gross.toLocaleString()} ر.س | ⭐ ${avgScore}/100 | 📁 ${e.dept}<br>`;
+                        });
+                        return resp +
+                            '<br>💡 <em>لاحظ أن الرواتب تعكس المسؤوليات والأقدمية. التقييم يعكس الأداء الفعلي.</em>';
+                    }
+                }
+            }
+
+            // ========== الرد الافتراضي ==========
+            return `🤖 شكراً لسؤالك! يمكنني مساعدتك في:<br><br>
+            🔹 <strong>تحليل الأداء:</strong> "من هو أفضل موظف؟" أو "تقييم أحمد محمد"<br>
+            🔹 <strong>الرواتب:</strong> "كم راتب سارة؟" أو "متوسط الرواتب حسب القسم"<br>
+            🔹 <strong>الإجازات:</strong> "من لديه إجازات معلقة؟"<br>
+            🔹 <strong>استشارات:</strong> "نصائح لتحسين الأداء" أو "توصيات تطوير"<br>
+            🔹 <strong>تحليل عام:</strong> "تحليل القوى العاملة" أو "إحصائيات سريعة"<br>
+            🔹 <strong>مقارنة:</strong> "قارن بين أحمد وخالد"<br><br>
+            💬 اكتب سؤالك بوضوح وسأبذل قصارى جهدي لمساعدتك!`;
+        }
+
+        function addFollowUpSuggestions(conv, lastQuery) {
+            const suggDiv = document.createElement('div');
+            suggDiv.className = 'mrhr-suggestions';
+            suggDiv.id = 'mrhrSuggestions';
+            const q = lastQuery.toLowerCase();
+
+            let suggestions = [];
+            if (q.includes('أفضل موظف') || q.includes('تقييم')) {
+                suggestions = ['كم راتب الموظف؟', 'تحليل القوى العاملة', 'نصائح لتحسين الأداء'];
+            } else if (q.includes('راتب') || q.includes('الرواتب')) {
+                suggestions = ['من هو أفضل موظف؟', 'مقارنة الرواتب', 'توصيات لتطوير الموارد البشرية'];
+            } else if (q.includes('إجازة')) {
+                suggestions = ['تحليل القوى العاملة', 'كم عدد الموظفين النشطين؟', 'نصائح مهنية'];
+            } else {
+                suggestions = ['تحليل سريع للقوى العاملة', 'من هو أفضل موظف؟', 'متوسط الرواتب'];
+            }
+
+            suggestions.forEach(s => {
+                const chip = document.createElement('span');
+                chip.className = 'mrhr-suggestion-chip';
+                chip.textContent = s;
+                chip.onclick = () => askMrHR(s);
+                suggDiv.appendChild(chip);
+            });
+            conv.appendChild(suggDiv);
+        }
+
+        function scrollMrHRToBottom() {
+            const conv = document.getElementById('mrhrConversation');
+            setTimeout(() => { conv.scrollTop = conv.scrollHeight; }, 100);
+        }
+
+        // ==================== INIT ====================
+        document.getElementById('mrhrFab').style.display = 'none';
+        updateNotificationBadges();
+        console.log('✅ HRMS Pro v6.1 + Mr.HR AI Assistant — جاهز للعمل');
+        console.log('🤖 Mr.HR: محلل ذكي للموظفين | استشارات مهنية | تحليلات فورية');
+        console.log('💬 اكتب في لوحة Mr.HR أو انقر على الاقتراحات');
+    </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "hr-main",
+  "version": "1.0.0",
+  "description": "Enterprise HRMS Platform",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.10.0",
+    "bcryptjs": "^3.0.3",
+    "electron": "^43.1.0",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "devDependencies": {
+    "prisma": "^5.10.0"
+  },
+  "build": {
+    "appId": "com.hr.enterprise",
+    "productName": "HRMS Pro",
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
