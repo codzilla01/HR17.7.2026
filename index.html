@@ -1064,7 +1064,25 @@
                 <div class="panel"><div class="panel-header"><h2>💻 نظام تتبع الأصول والعهد</h2><button class="btn btn-primary btn-sm" onclick="openAssetModal()">➕ إضافة أصل</button></div><div class="panel-body" id="assetsTable"></div></div>
             </div>
             <div id="page-settings" class="page-section">
-                <div class="panel"><div class="panel-header"><h2>⚙️ الإعدادات الموسعة</h2></div><div class="panel-body"><div class="form-row"><div class="form-group"><label>اسم الشركة</label><input id="settingCompany"></div><div class="form-group"><label>البريد الإلكتروني</label><input id="settingEmail"></div></div><div class="form-row"><div class="form-group"><label>نسبة التأمينات %</label><input type="number" id="settingSocialIns" value="11"></div><div class="form-group"><label>نسبة الضريبة %</label><input type="number" id="settingTaxRate" value="5"></div></div><button class="btn btn-primary btn-sm" onclick="saveSettings()">💾 حفظ الإعدادات</button></div></div>
+                <div class="panel"><div class="panel-header"><h2>⚙️ الإعدادات الموسعة</h2></div><div class="panel-body"><div class="form-row"><div class="form-group"><label>اسم الشركة</label><input id="settingCompany"></div><div class="form-group"><label>البريد الإلكتروني</label><input id="settingEmail"></div></div><div class="form-row"><div class="form-group"><label>نسبة التأمينات %</label><input type="number" id="settingSocialIns" value="11"></div><div class="form-group"><label>نسبة الضريبة %</label><input type="number" id="settingTaxRate" value="5"></div></div>
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--border);">
+                <h3 style="margin-bottom: 12px; font-size: 16px;">💳 فئة الاشتراك والترخيص</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="settingSubscriptionTier">اختر فئة الاشتراك</label>
+                        <select id="settingSubscriptionTier" onchange="onSubscriptionTierChange()" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-card);font-family:inherit;font-size:14px;">
+                            <option value="free">الباقة المجانية (Free) — حتى 10 موظفين</option>
+                            <option value="starter">الباقة الأساسية (Starter) — حتى 50 موظفاً</option>
+                            <option value="pro">الباقة الاحترافية (Pro) — حتى 250 موظفاً + Mr.HR</option>
+                            <option value="enterprise">باقة المؤسسات (Enterprise) — غير محدود</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="display:flex;align-items:flex-end;gap:8px;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openLicenseServer()" style="height:42px;">🚀 تفعيل / ترقية عبر بوابة الاشتراك</button>
+                    </div>
+                </div>
+                <div id="subscriptionTierInfo" style="background:var(--bg-active);padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;font-size:13px;border-right:4px solid var(--primary-blue);"></div>
+                <button class="btn btn-primary btn-sm" onclick="saveSettings()">💾 حفظ الإعدادات</button></div></div>
             </div>
         </main>
     </div>
@@ -1195,7 +1213,7 @@
                     Date.now() - 86400000).toISOString() },
         ];
         let settings = { companyName: 'شركة التقنية المتقدمة', email: 'hr@company.com', socialInsurance: 11, taxRate: 5,
-            workHours: 8, workDays: 5, zkteco: 'مفعل' };
+            workHours: 8, workDays: 5, zkteco: 'مفعل', subscriptionTier: localStorage.getItem('hrms_subscription_tier') || 'starter' };
         let trainings = [
             { id: 501, title: 'أساسيات الأمن السيبراني', provider: 'أكاديمية التقنية', startDate: '2026-05-01',
                 endDate: '2026-05-10', enrolled: [1, 3, 6], maxCapacity: 20, cost: 5000, status: 'مفتوح' },
@@ -1920,11 +1938,41 @@
         }
 
         // ==================== SETTINGS ====================
+        const SUBSCRIPTION_TIERS = {
+            free: { name: 'الباقة المجانية (Free)', desc: 'تشمل إدارة حتى 10 موظفين، الحضور والانصراف الأساسي.' },
+            starter: { name: 'الباقة الأساسية (Starter)', desc: 'تشمل حتى 50 موظفاً، كشوف الرواتب، وإدارة الإجازات.' },
+            pro: { name: 'الباقة الاحترافية (Pro)', desc: 'تشمل حتى 250 موظفاً، المساعد الذكي Mr.HR، والتقارير المتقدمة.' },
+            enterprise: { name: 'باقة المؤسسات (Enterprise)', desc: 'عدد موظفين غير محدود، تكامل API كامل، ودعم فني مخصص.' }
+        };
+
+        function onSubscriptionTierChange() {
+            const select = document.getElementById('settingSubscriptionTier');
+            const infoEl = document.getElementById('subscriptionTierInfo');
+            if (!select || !infoEl) return;
+            const tier = select.value;
+            const info = SUBSCRIPTION_TIERS[tier] || SUBSCRIPTION_TIERS.starter;
+            infoEl.innerHTML = `<strong>${info.name}</strong><br><span style="color:var(--gray-600);">${info.desc}</span>`;
+        }
+
+        function openLicenseServer() {
+            const tier = document.getElementById('settingSubscriptionTier')?.value || settings.subscriptionTier || 'starter';
+            const company = document.getElementById('settingCompany')?.value || settings.companyName || '';
+            const email = document.getElementById('settingEmail')?.value || settings.email || '';
+            const url = `https://hrms-license-server.vercel.app/?plan=${encodeURIComponent(tier)}&company=${encodeURIComponent(company)}&email=${encodeURIComponent(email)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+            showToast('🌐 تم فتح بوابة الاشتراك وتفعيل التراخيص', 'success');
+        }
+
         function loadSettingsForm() {
             document.getElementById('settingCompany').value = settings.companyName || '';
             document.getElementById('settingEmail').value = settings.email || '';
             document.getElementById('settingSocialIns').value = settings.socialInsurance || 11;
             document.getElementById('settingTaxRate').value = settings.taxRate || 5;
+            const tierEl = document.getElementById('settingSubscriptionTier');
+            if (tierEl) {
+                tierEl.value = settings.subscriptionTier || 'starter';
+                onSubscriptionTierChange();
+            }
         }
 
         function saveSettings() {
@@ -1932,6 +1980,11 @@
             settings.email = document.getElementById('settingEmail').value;
             settings.socialInsurance = parseInt(document.getElementById('settingSocialIns').value) || 11;
             settings.taxRate = parseInt(document.getElementById('settingTaxRate').value) || 5;
+            const tierEl = document.getElementById('settingSubscriptionTier');
+            if (tierEl) {
+                settings.subscriptionTier = tierEl.value;
+                localStorage.setItem('hrms_subscription_tier', settings.subscriptionTier);
+            }
             renderPayroll();
             showToast('💾 تم حفظ جميع الإعدادات', 'success');
         }
