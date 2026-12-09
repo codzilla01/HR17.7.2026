@@ -50,6 +50,7 @@ describe('تسجيل قنوات IPC', () => {
         const { setupDataHandlers } = require('../src/ipc/dataIpcHandlers');
         const { setupReportHandlers } = require('../src/ipc/reportIpcHandlers');
         const { setupAIHandlers } = require('../src/ipc/aiIpcHandlers');
+        const { setupSubscriptionHandlers } = require('../src/ipc/subscriptionIpcHandlers');
 
         setupAuthHandlers();
         setupEmployeeHandlers();
@@ -64,6 +65,7 @@ describe('تسجيل قنوات IPC', () => {
         setupDataHandlers();
         setupReportHandlers();
         setupAIHandlers();
+        setupSubscriptionHandlers();
 
         // لا قناة تُسجَّل مرتين (يسبب خطأ "already registered" في Electron)
         const duplicates = [...registeredChannels.entries()].filter(([, count]) => count > 1);
@@ -84,7 +86,10 @@ describe('تسجيل قنوات IPC', () => {
             'getAssets', 'saveAsset', 'deleteAsset',
             'save-data', 'load-data',
             'report:exportExcel', 'report:exportPayrollExcel', 'report:exportPDF',
-            'ai:ask'
+            'ai:ask',
+            'subscriptions:getState', 'subscriptions:savePlans', 'subscriptions:createLicense',
+            'subscriptions:setStatus', 'subscriptions:activate', 'subscriptions:extend',
+            'subscriptions:delete', 'subscriptions:log', 'subscriptions:generateKey'
         ];
         for (const channel of required) {
             expect(registeredChannels.has(channel)).toBe(true);
@@ -142,6 +147,14 @@ describe('preload.js', () => {
         expect(typeof api.applyLeave).toBe('function');
         expect(typeof api.createRequest).toBe('function');
         expect(typeof api.punch).toBe('function');
+        // الاشتراكات والتفعيل
+        expect(typeof api.subscriptions.getState).toBe('function');
+        expect(typeof api.subscriptions.createLicense).toBe('function');
+        expect(typeof api.subscriptions.activate).toBe('function');
+        expect(typeof api.subscriptions.setStatus).toBe('function');
+        expect(typeof api.subscriptions.extend).toBe('function');
+        expect(typeof api.subscriptions.savePlans).toBe('function');
+        expect(typeof api.subscriptions.generateKey).toBe('function');
     });
 
     test('login يمرر الكود وكلمة المرور كمتغيرين منفصلين', () => {
@@ -162,5 +175,7 @@ describe('preload.js', () => {
         expect(exposed.reportsAPI).toBeDefined();
         expect(typeof exposed.portalAPI.applyLeave).toBe('function');
         expect(typeof exposed.aiAPI.ask).toBe('function');
+        expect(typeof exposed.subscriptionsAPI.getState).toBe('function');
+        expect(typeof exposed.subscriptionsAPI.deleteLicense).toBe('function');
     });
 });

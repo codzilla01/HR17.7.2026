@@ -990,6 +990,7 @@
                 <a onclick="showPage('organizational')" data-page="organizational"><span class="nav-icon">🏢</span> الهيكل التنظيمي</a>
                 <a onclick="showPage('training')" data-page="training"><span class="nav-icon">🎓</span> إدارة التدريب</a>
                 <a onclick="showPage('assets')" data-page="assets"><span class="nav-icon">💻</span> تتبع الأصول</a>
+                <a onclick="showPage('subscriptions')" data-page="subscriptions"><span class="nav-icon">💳</span> الاشتراكات والتفعيل<span class="notification-badge" id="subsBadge" style="display:none;">0</span></a>
                 <a onclick="showPage('settings')" data-page="settings"><span class="nav-icon">⚙️</span> الإعدادات الموسعة</a>
             </nav>
             <div class="sidebar-footer">
@@ -1062,6 +1063,54 @@
             </div>
             <div id="page-assets" class="page-section">
                 <div class="panel"><div class="panel-header"><h2>💻 نظام تتبع الأصول والعهد</h2><button class="btn btn-primary btn-sm" onclick="openAssetModal()">➕ إضافة أصل</button></div><div class="panel-body" id="assetsTable"></div></div>
+            </div>
+            <div id="page-subscriptions" class="page-section">
+                <!-- إحصائيات الاشتراكات -->
+                <div class="stats-grid" id="subsStats"></div>
+
+                <!-- الباقة الحالية -->
+                <div class="panel">
+                    <div class="panel-header"><h2>💎 الباقة الحالية</h2>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button class="btn btn-outline btn-sm" onclick="openLicenseGateway()">🚀 تفعيل / ترقية عبر بوابة الاشتراك</button>
+                            <button class="btn btn-primary btn-sm" onclick="refreshSubscriptions()">🔄 تحديث</button>
+                        </div>
+                    </div>
+                    <div class="panel-body" id="currentPlanPanel"></div>
+                </div>
+
+                <!-- إدارة الباقات -->
+                <div class="panel">
+                    <div class="panel-header"><h2>📦 إدارة الباقات (الأسعار والحدود)</h2>
+                        <button class="btn btn-primary btn-sm" onclick="savePlansFromTable()">💾 حفظ الباقات</button>
+                    </div>
+                    <div class="panel-body" id="plansTable"></div>
+                </div>
+
+                <!-- التراخيص -->
+                <div class="panel">
+                    <div class="panel-header"><h2>🔑 التراخيص ونشاط التفعيل</h2>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <input type="text" id="subsSearch" placeholder="🔍 بحث بالشركة أو المفتاح..." oninput="renderLicenses()" style="padding:9px 12px;border:1px solid var(--border);border-radius:8px;min-width:180px;flex:1;">
+                            <select id="subsStatusFilter" onchange="renderLicenses()" style="padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);font-family:inherit;">
+                                <option value="all">كل الحالات</option>
+                                <option value="active">نشط</option>
+                                <option value="pending">بانتظار التفعيل</option>
+                                <option value="suspended">موقوف</option>
+                                <option value="revoked">ملغي</option>
+                                <option value="expired">منتهٍ</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" onclick="openLicenseModal()">➕ ترخيص جديد</button>
+                        </div>
+                    </div>
+                    <div class="panel-body" id="licensesTable"></div>
+                </div>
+
+                <!-- سجل متابعة التفعيل -->
+                <div class="panel">
+                    <div class="panel-header"><h2>📡 سجل متابعة التفعيل</h2></div>
+                    <div class="panel-body" id="activationLogTable"></div>
+                </div>
             </div>
             <div id="page-settings" class="page-section">
                 <div class="panel"><div class="panel-header"><h2>⚙️ الإعدادات الموسعة</h2></div><div class="panel-body"><div class="form-row"><div class="form-group"><label>اسم الشركة</label><input id="settingCompany"></div><div class="form-group"><label>البريد الإلكتروني</label><input id="settingEmail"></div></div><div class="form-row"><div class="form-group"><label>نسبة التأمينات %</label><input type="number" id="settingSocialIns" value="11"></div><div class="form-group"><label>نسبة الضريبة %</label><input type="number" id="settingTaxRate" value="5"></div></div>
@@ -1337,7 +1386,7 @@
             const titles = { dashboard: '📊 لوحة التحكم', employees: '👥 الموظفين', attendance: '🕐 الحضور والانصراف',
                 payroll: '💰 الرواتب المتقدمة', leaves: '📅 الإجازات', performance: '⭐ تقييم الأداء',
                 employeeRequests: '📥 طلبات الموظفين', reports: '📄 التقارير المتقدمة', organizational: '🏢 الهيكل التنظيمي',
-                training: '🎓 إدارة التدريب', assets: '💻 تتبع الأصول', settings: '⚙️ الإعدادات الموسعة' };
+                training: '🎓 إدارة التدريب', assets: '💻 تتبع الأصول', subscriptions: '💳 الاشتراكات والتفعيل', settings: '⚙️ الإعدادات الموسعة' };
             document.getElementById('pageTitle').textContent = titles[pageName] || '';
             document.getElementById('sidebar').classList.remove('open');
             document.getElementById('sidebarOverlay').classList.remove('active');
@@ -1386,6 +1435,9 @@
                 case 'assets':
                     renderAssets();
                     break;
+                case 'subscriptions':
+                    loadSubscriptions();
+                    break;
                 case 'settings':
                     loadSettingsForm();
                     break;
@@ -1405,7 +1457,8 @@
             <div class="stat-card accent-green"><div class="stat-icon green">✅</div><div class="stat-info"><h3>${todayPresent.length}</h3><p>حاضر اليوم</p></div></div>
             <div class="stat-card accent-orange"><div class="stat-icon orange">📅</div><div class="stat-info"><h3>${pendingLeaves.length}</h3><p>إجازات معلقة</p></div></div>
             <div class="stat-card accent-red" onclick="showPage('employeeRequests')"><div class="stat-icon red">📥</div><div class="stat-info"><h3>${pendingRequests.length}</h3><p>طلبات جديدة</p></div></div>
-            <div class="stat-card accent-purple"><div class="stat-icon purple">💰</div><div class="stat-info"><h3>${totalPayroll.toLocaleString()}</h3><p>الرواتب (ر.س)</p></div></div>`;
+            <div class="stat-card accent-purple"><div class="stat-icon purple">💰</div><div class="stat-info"><h3>${totalPayroll.toLocaleString()}</h3><p>الرواتب (ر.س)</p></div></div>
+            ${subsDashCard()}`;
             document.getElementById('dashboardNotifications').innerHTML = pendingRequests.slice(0, 5).map(r => `
             <div style="background:#fffbeb;padding:12px;border-radius:8px;margin-bottom:8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;">
               <div><strong>${r.empName}</strong> — ${r.details}</div>
@@ -1414,6 +1467,23 @@
                 <button class="btn btn-sm btn-danger" onclick="processRequest(${r.id},'rejected')">❌ رفض</button>
               </div></div>`).join('') || '<p style="text-align:center;">لا توجد طلبات</p>';
             renderCharts();
+        }
+
+        // بطاقة حالة الاشتراك في لوحة التحكم (تنقل لصفحة الاشتراكات)
+        function subsDashCard() {
+            const plan = subsLoaded ? (subsState.plans || []).find((p) => p.id === subsState.currentPlan) : null;
+            const stats = subsLoaded ? (subsState.stats || {}) : {};
+            let label = '—', sub = 'الاشتراك', cls = 'accent-blue', icon = 'blue';
+            if (subsLoaded && plan) {
+                label = plan.name.replace(/\s*\(.*\)/, '');
+                if (stats.expiringSoon) { sub = '⚠️ ينتهي خلال 30 يوم'; cls = 'accent-red'; icon = 'red'; }
+                else if (stats.pending) { sub = `⏳ ${stats.pending} بانتظار التفعيل`; cls = 'accent-orange'; icon = 'orange'; }
+                else { sub = '✅ اشتراك نشط'; }
+            } else if (subsLoaded) {
+                sub = 'لا يوجد ترخيص نشط'; cls = 'accent-red'; icon = 'red';
+            }
+            return `<div class="stat-card ${cls}" onclick="showPage('subscriptions')" style="cursor:pointer;" title="إدارة الاشتراكات والتفعيل">
+                <div class="stat-icon ${icon}">💳</div><div class="stat-info"><h3 style="font-size:15px;">${label}</h3><p>${sub}</p></div></div>`;
         }
 
         let chartAtt, chartDept;
@@ -1937,6 +2007,525 @@
             showToast('✅ تمت إضافة الأصل', 'success');
         }
 
+        // ==================== SUBSCRIPTIONS & ACTIVATION (للمسؤول) ====================
+        let subsState = { plans: [], licenses: [], logs: [], stats: {}, currentPlan: 'starter', companyName: '' };
+        let subsLoaded = false;
+
+        const SUBS_STATUS = {
+            pending:   { ar: 'بانتظار التفعيل', cls: 'warning' },
+            active:    { ar: 'نشط',             cls: 'success' },
+            suspended: { ar: 'موقوف',           cls: 'danger'   },
+            revoked:   { ar: 'ملغي',            cls: 'danger'   },
+            expired:   { ar: 'منتهٍ',           cls: 'danger'   }
+        };
+        const SUBS_ACTION_AR = {
+            create: 'إنشاء ترخيص', activate: 'تفعيل', suspend: 'إيقاف', resume: 'استئناف',
+            revoke: 'إلغاء', extend: 'تمديد', delete: 'حذف', login: 'دخول', pending: 'بانتظار', failed: 'محاولة'
+        };
+        const SUBS_DEMO = {
+            plans: [
+                { id: 'free', name: 'الباقة المجانية (Free)', enabled: true, price: 0, maxEmployees: 10, storageGB: 1, aiQuota: 20, apiAccess: false, workflowCount: 1, modules: ['الموظفون', 'الحضور الأساسي'], desc: 'لفرق صغيرة — حتى 10 موظفين.' },
+                { id: 'starter', name: 'الباقة الأساسية (Starter)', enabled: true, price: 299, maxEmployees: 50, storageGB: 10, aiQuota: 100, apiAccess: false, workflowCount: 5, modules: ['الموظفون', 'الحضور', 'الإجازات', 'الرواتب'], desc: 'الأنسب للشركات الناشئة.' },
+                { id: 'pro', name: 'الباقة الاحترافية (Pro)', enabled: true, price: 899, maxEmployees: 250, storageGB: 100, aiQuota: 500, apiAccess: true, workflowCount: 20, modules: ['كل وحدات Starter', 'التقييمات', 'Mr.HR AI', 'التقارير'], desc: 'للشركات المتنامية.' },
+                { id: 'enterprise', name: 'باقة المؤسسات (Enterprise)', enabled: true, price: 2499, maxEmployees: -1, storageGB: 1000, aiQuota: -1, apiAccess: true, workflowCount: -1, modules: ['كل الوحدات', 'API كامل', 'مدير حساب'], desc: 'مؤسسات كبرى — غير محدود.' }
+            ],
+            licenses: [
+                { id: 1, key: 'HRMS-DEMO-2026-XKTP-9WQZ', company: 'شركة تجريبية', email: 'demo@company.com', plan: 'starter', status: 'active', issuedAt: '2026-01-15', expiresAt: '2027-01-15', maxEmployees: 50, maxDevices: 3, devicesUsed: 1, lastActivation: new Date(Date.now() - 86400000).toISOString(), note: 'وضع المعاينة (بدون خادم)', effectiveStatus: 'active', daysLeft: 37, statusAr: 'نشط' }
+            ],
+            logs: [
+                { id: 1, licenseKey: 'HRMS-DEMO-2026-XKTP-9WQZ', company: 'شركة تجريبية', action: 'activate', device: 'وضع المعاينة', ip: null, result: 'success', createdAt: new Date().toISOString() }
+            ],
+            stats: { total: 1, active: 1, pending: 0, suspended: 0, revoked: 0, expired: 0, expiringSoon: 0, activationsToday: 1 },
+            currentPlan: 'starter',
+            companyName: 'شركة تجريبية'
+        };
+
+        function subsEsc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        async function loadSubscriptions() {
+            try {
+                const api = window.electronAPI;
+                if (api && api.subscriptions && api.subscriptions.getState) {
+                    subsState = await api.subscriptions.getState();
+                } else {
+                    subsState = loadSubsLocal();
+                }
+            } catch (e) {
+                console.error('loadSubscriptions:', e);
+                subsState = loadSubsLocal();
+            }
+            subsLoaded = true;
+            renderSubscriptions();
+        }
+
+        function loadSubsLocal() {
+            try {
+                const raw = localStorage.getItem('hrms_subscriptions');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.licenses)) {
+                        parsed.stats = subsCalcStats(parsed.licenses);
+                        parsed.plans = parsed.plans && parsed.plans.length ? parsed.plans : SUBS_DEMO.plans;
+                        parsed.logs = parsed.logs || [];
+                        parsed.currentPlan = localStorage.getItem('hrms_subscription_tier') || 'starter';
+                        parsed.companyName = 'الشركة الحالية';
+                        return parsed;
+                    }
+                }
+            } catch { /* تجاهل */ }
+            return JSON.parse(JSON.stringify(SUBS_DEMO));
+        }
+
+        function saveSubsLocal() {
+            try {
+                localStorage.setItem('hrms_subscriptions', JSON.stringify({
+                    plans: subsState.plans, licenses: subsState.licenses, logs: subsState.logs
+                }));
+            } catch { /* تجاهل */ }
+        }
+
+        function subsCalcStats(licenses) {
+            const today = new Date().toISOString().split('T')[0];
+            const soon = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+            const st = { total: licenses.length, active: 0, pending: 0, suspended: 0, revoked: 0, expired: 0, expiringSoon: 0, activationsToday: 0 };
+            licenses.forEach((l) => {
+                const eff = l.effectiveStatus || l.status;
+                if (st[eff] !== undefined) st[eff]++;
+                if (eff === 'active' && l.expiresAt <= soon && l.expiresAt >= today) st.expiringSoon++;
+            });
+            return st;
+        }
+
+        function renderSubscriptions() {
+            const stats = subsState.stats || subsCalcStats(subsState.licenses || []);
+            const plan = (subsState.plans || []).find((p) => p.id === subsState.currentPlan) || subsState.plans?.[0];
+
+            // ---- بطاقات الإحصائيات ----
+            document.getElementById('subsStats').innerHTML = `
+            <div class="stat-card accent-green"><div class="stat-icon green">✅</div><div class="stat-info"><h3>${stats.active || 0}</h3><p>تراخيص نشطة</p></div></div>
+            <div class="stat-card accent-orange"><div class="stat-icon orange">⏳</div><div class="stat-info"><h3>${stats.pending || 0}</h3><p>بانتظار التفعيل</p></div></div>
+            <div class="stat-card accent-red" ${stats.expiringSoon ? 'onclick="filterExpiringSoon()" style="cursor:pointer;" title="عرض التراخيص التي تنتهي قريباً"' : ''}><div class="stat-icon red">⚠️</div><div class="stat-info"><h3>${stats.expiringSoon || 0}</h3><p>تنتهي خلال 30 يوم</p></div></div>
+            <div class="stat-card accent-purple"><div class="stat-icon purple">🔒</div><div class="stat-info"><h3>${(stats.suspended || 0) + (stats.revoked || 0) + (stats.expired || 0)}</h3><p>موقوفة / ملغاة / منتهية</p></div></div>
+            <div class="stat-card accent-blue"><div class="stat-icon blue">📡</div><div class="stat-info"><h3>${stats.activationsToday || 0}</h3><p>تفعيلات اليوم</p></div></div>`;
+
+            // ---- شارة القائمة الجانبية ----
+            const badge = document.getElementById('subsBadge');
+            if (badge) {
+                const n = (stats.expiringSoon || 0) + (stats.pending || 0);
+                badge.style.display = n ? 'inline-flex' : 'none';
+                badge.textContent = n;
+            }
+
+            renderCurrentPlan(plan);
+            renderPlans();
+            renderLicenses();
+            renderActivationLog();
+        }
+
+        function renderCurrentPlan(plan) {
+            const el = document.getElementById('currentPlanPanel');
+            if (!el) return;
+            const stats = subsState.stats || {};
+            const companyName = subsState.companyName || '—';
+            // الترخيص الرئيسي: نشط خاص بالشركة، وإلا أي نشط
+            const mainLicense = (subsState.licenses || []).find((l) => (l.effectiveStatus || l.status) === 'active' && l.company === companyName)
+                || (subsState.licenses || []).find((l) => (l.effectiveStatus || l.status) === 'active');
+            const employeesUsed = employees.length;
+            const planLimit = plan ? plan.maxEmployees : -1;
+            const pct = planLimit === -1 ? 100 : Math.min(100, Math.round((employeesUsed / planLimit) * 100));
+            const limitText = planLimit === -1 ? 'غير محدود' : `${employeesUsed} / ${planLimit}`;
+            const expiry = mainLicense ? mainLicense.expiresAt : '—';
+            const daysLeft = mainLicense ? mainLicense.daysLeft : null;
+
+            el.innerHTML = `
+            <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+                <div style="flex:1;min-width:240px;">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <strong style="font-size:18px;">${subsEsc(plan ? plan.name : subsState.currentPlan)}</strong>
+                        <span class="badge ${mainLicense ? (SUBS_STATUS[mainLicense.effectiveStatus || mainLicense.status] || {}).cls || 'info' : 'warning'}">${mainLicense ? (SUBS_STATUS[mainLicense.effectiveStatus || mainLicense.status] || {}).ar : 'لا يوجد ترخيص نشط'}</span>
+                    </div>
+                    <p style="color:var(--gray-600);font-size:13px;margin-top:6px;">${subsEsc(companyName)} — ${subsEsc(plan ? plan.desc : '')}</p>
+                    <div style="margin-top:10px;font-size:13px;color:var(--gray-600);">
+                        🔑 المفتاح: <code style="background:var(--bg-active);padding:2px 6px;border-radius:4px;direction:ltr;display:inline-block;">${mainLicense ? subsEsc(mainLicense.key) : '—'}</code>
+                        ${mainLicense ? `<button class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;margin-inline-start:6px;" onclick="copySubsKey('${subsEsc(mainLicense.key)}')">📋 نسخ</button>` : ''}
+                        &nbsp;|&nbsp; 📅 الصلاحية: <strong>${expiry}</strong>${daysLeft !== null ? (daysLeft > 0 ? ` (متبقٍ ${daysLeft} يوم)` : daysLeft === 0 ? ' (ينتهي اليوم)' : ' (منتهٍ)') : ''}
+                        ${mainLicense ? `&nbsp;|&nbsp; 💻 الأجهزة: ${mainLicense.devicesUsed}/${mainLicense.maxDevices}` : ''}
+                    </div>
+                </div>
+                <div style="min-width:220px;flex:0 1 260px;">
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+                        <span>استخدام حد الموظفين</span><strong>${limitText}</strong>
+                    </div>
+                    <div style="background:var(--bg-active);border-radius:999px;height:10px;overflow:hidden;">
+                        <div style="width:${pct}%;height:100%;background:${pct >= 90 ? 'var(--danger,#dc2626)' : 'var(--primary-blue)'};border-radius:999px;"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--gray-600);margin-top:8px;">
+                        <span>💰 ${plan ? (plan.price ? plan.price + ' ر.س/شهر' : 'مجاني') : '—'}</span>
+                        <span>📡 تفعيلات: ${stats.activationsToday || 0} اليوم</span>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderPlans() {
+            const el = document.getElementById('plansTable');
+            if (!el) return;
+            const plans = subsState.plans || [];
+            el.innerHTML = `
+            <div style="overflow-x:auto;">
+            <table class="data-table">
+                <thead><tr>
+                    <th>الباقة</th><th>السعر (ر.س/شهر)</th><th>حد الموظفين</th><th>التخزين</th><th>حصة AI</th><th>API</th><th>الوحدات الأساسية</th><th>الحالة</th>
+                </tr></thead>
+                <tbody>
+                ${plans.map((p) => `
+                    <tr data-plan="${subsEsc(p.id)}">
+                        <td><strong>${subsEsc(p.name)}</strong><br><small style="color:var(--gray-500);">${subsEsc(p.desc || '')}</small></td>
+                        <td><input type="number" class="plan-price" value="${p.price}" min="0" style="width:90px;padding:6px;border:1px solid var(--border);border-radius:6px;"></td>
+                        <td><input type="number" class="plan-limit" value="${p.maxEmployees}" min="-1" style="width:80px;padding:6px;border:1px solid var(--border);border-radius:6px;" title="-1 = غير محدود"></td>
+                        <td>${p.storageGB === -1 ? '∞' : p.storageGB + ' GB'}</td>
+                        <td>${p.aiQuota === -1 ? '∞' : p.aiQuota + ' سؤال'}</td>
+                        <td>${p.apiAccess ? '✅' : '—'}</td>
+                        <td style="font-size:12px;">${(p.modules || []).map(subsEsc).join('، ')}</td>
+                        <td><label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                            <input type="checkbox" class="plan-enabled" ${p.enabled ? 'checked' : ''}> ${p.enabled ? 'مفعلة' : 'موقوفة'}
+                        </label></td>
+                    </tr>`).join('')}
+                </tbody>
+            </table></div>
+            <p style="font-size:12px;color:var(--gray-500);margin-top:8px;">💡 الحد <strong>-1</strong> يعني غير محدود. اضغط «حفظ الباقات» لتطبيق التعديلات.</p>`;
+        }
+
+        function renderLicenses() {
+            const el = document.getElementById('licensesTable');
+            if (!el) return;
+            const search = (document.getElementById('subsSearch')?.value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('subsStatusFilter')?.value || 'all';
+
+            let list = subsState.licenses || [];
+            if (search) {
+                list = list.filter((l) =>
+                    String(l.company).toLowerCase().includes(search) ||
+                    String(l.key).toLowerCase().includes(search) ||
+                    String(l.email || '').toLowerCase().includes(search));
+            }
+            if (statusFilter !== 'all') {
+                list = list.filter((l) => (l.effectiveStatus || l.status) === statusFilter);
+            }
+
+            if (!list.length) {
+                el.innerHTML = '<p style="text-align:center;color:var(--gray-500);padding:20px;">لا توجد تراخيص مطابقة</p>';
+                return;
+            }
+
+            el.innerHTML = `
+            <div style="overflow-x:auto;">
+            <table class="data-table">
+                <thead><tr>
+                    <th>مفتاح الترخيص</th><th>الشركة</th><th>الباقة</th><th>الحالة</th><th>الصلاحية</th><th>الأجهزة</th><th>آخر تفعيل</th><th>إجراءات</th>
+                </tr></thead>
+                <tbody>
+                ${list.map((l) => {
+                    const eff = l.effectiveStatus || l.status;
+                    const meta = SUBS_STATUS[eff] || { ar: eff, cls: 'info' };
+                    const days = l.daysLeft ?? null;
+                    const daysText = days === null ? '' : days > 0 ? `متبقٍ ${days} يوم` : days === 0 ? 'ينتهي اليوم' : 'منتهٍ';
+                    const expClass = days !== null && days <= 30 ? 'color:var(--danger);font-weight:700;' : '';
+                    return `<tr>
+                        <td><code style="direction:ltr;display:inline-block;background:var(--bg-active);padding:3px 6px;border-radius:4px;font-size:12px;">${subsEsc(l.key)}</code>
+                            <button class="btn btn-outline btn-sm" style="padding:1px 6px;font-size:10px;margin-inline-start:4px;" onclick="copySubsKey('${subsEsc(l.key)}')" title="نسخ">📋</button></td>
+                        <td>${subsEsc(l.company)}<br><small style="color:var(--gray-500);">${subsEsc(l.email || '')}</small></td>
+                        <td>${subsEsc((subsState.plans || []).find((p) => p.id === l.plan)?.name || l.plan)}</td>
+                        <td><span class="badge ${meta.cls}">${meta.ar}</span></td>
+                        <td style="font-size:12px;${expClass}">${subsEsc(l.expiresAt)}<br>${daysText}</td>
+                        <td>${l.devicesUsed}/${l.maxDevices}</td>
+                        <td style="font-size:12px;">${l.lastActivation ? new Date(l.lastActivation).toLocaleString('ar-EG') : '—'}</td>
+                        <td style="white-space:nowrap;">${licenseActionsHtml(l, eff)}</td>
+                    </tr>`;
+                }).join('')}
+                </tbody>
+            </table></div>`;
+        }
+
+        function licenseActionsHtml(l, eff) {
+            const btns = [];
+            if (eff === 'pending') {
+                btns.push(`<button class="btn btn-sm btn-success" style="padding:4px 8px;font-size:11px;" onclick="licenseAction(${l.id},'activate')">✅ تفعيل</button>`);
+            }
+            if (eff === 'active') {
+                btns.push(`<button class="btn btn-sm btn-outline" style="padding:4px 8px;font-size:11px;" onclick="licenseAction(${l.id},'suspend')">⏸️ إيقاف</button>`);
+                btns.push(`<button class="btn btn-sm btn-outline" style="padding:4px 8px;font-size:11px;" onclick="licenseAction(${l.id},'extend')">➕30 يوم</button>`);
+            }
+            if (eff === 'suspended') {
+                btns.push(`<button class="btn btn-sm btn-success" style="padding:4px 8px;font-size:11px;" onclick="licenseAction(${l.id},'resume')">▶️ استئناف</button>`);
+            }
+            if (eff === 'expired') {
+                btns.push(`<button class="btn btn-sm btn-success" style="padding:4px 8px;font-size:11px;" onclick="licenseAction(${l.id},'extend')">🔄 تجديد</button>`);
+            }
+            if (eff !== 'revoked') {
+                btns.push(`<button class="btn btn-sm btn-outline" style="padding:4px 8px;font-size:11px;color:var(--danger);" onclick="licenseAction(${l.id},'revoke')">❌ إلغاء</button>`);
+            } else {
+                btns.push(`<button class="btn btn-sm btn-outline" style="padding:4px 8px;font-size:11px;" onclick="licenseAction(${l.id},'restore')">♻️ استعادة</button>`);
+            }
+            btns.push(`<button class="btn btn-sm btn-outline" style="padding:4px 8px;font-size:11px;" onclick="licenseAction(${l.id},'delete')" title="حذف">🗑</button>`);
+            return btns.join(' ');
+        }
+
+        function renderActivationLog() {
+            const el = document.getElementById('activationLogTable');
+            if (!el) return;
+            const logs = (subsState.logs || []).slice(0, 20);
+            if (!logs.length) {
+                el.innerHTML = '<p style="text-align:center;color:var(--gray-500);padding:16px;">لا توجد أحداث تفعيل بعد</p>';
+                return;
+            }
+            el.innerHTML = `
+            <div style="overflow-x:auto;">
+            <table class="data-table">
+                <thead><tr><th>الوقت</th><th>المفتاح</th><th>الشركة</th><th>الحدث</th><th>الجهاز / IP</th><th>النتيجة</th></tr></thead>
+                <tbody>
+                ${logs.map((log) => `
+                    <tr>
+                        <td style="font-size:12px;white-space:nowrap;">${new Date(log.createdAt).toLocaleString('ar-EG')}</td>
+                        <td><code style="direction:ltr;display:inline-block;font-size:11px;">${subsEsc(log.licenseKey)}</code></td>
+                        <td>${subsEsc(log.company)}</td>
+                        <td>${SUBS_ACTION_AR[log.action] || subsEsc(log.action)}</td>
+                        <td style="font-size:12px;">${subsEsc(log.device || '—')}${log.ip ? `<br><small style="color:var(--gray-500);direction:ltr;display:inline-block;">${subsEsc(log.ip)}</small>` : ''}</td>
+                        <td><span class="badge ${log.result === 'success' ? 'success' : 'danger'}">${log.result === 'success' ? '✔ نجاح' : '✘ فشل'}</span></td>
+                    </tr>`).join('')}
+                </tbody>
+            </table></div>`;
+        }
+
+        // ==================== إجراءات التراخيص ====================
+        async function refreshSubscriptions() {
+            await loadSubscriptions();
+            showToast('🔄 تم تحديث بيانات الاشتراكات', 'success');
+        }
+
+        function filterExpiringSoon() {
+            const sel = document.getElementById('subsStatusFilter');
+            if (sel) sel.value = 'active';
+            const search = document.getElementById('subsSearch');
+            if (search) search.value = '';
+            renderLicenses();
+            showToast('⚠️ عُرض التراخيص النشطة — راجع أعمدة الصلاحية (متبقٍ ≤ 30 يوم)', 'success');
+        }
+
+        async function copySubsKey(key) {
+            try {
+                await navigator.clipboard.writeText(key);
+                showToast('📋 نُسخ مفتاح الترخيص', 'success');
+            } catch {
+                showToast('تعذر النسخ — المفتاح: ' + key, 'error');
+            }
+        }
+
+        async function openLicenseModal(licenseId = null) {
+            const lic = licenseId ? (subsState.licenses || []).find((l) => l.id === licenseId) : null;
+            const title = lic ? '✏️ تعديل الترخيص' : '➕ إصدار ترخيص جديد';
+            let previewKey = lic ? lic.key : '';
+            if (!lic) {
+                try {
+                    if (window.electronAPI && window.electronAPI.subscriptions && window.electronAPI.subscriptions.generateKey) {
+                        previewKey = await window.electronAPI.subscriptions.generateKey();
+                    } else {
+                        previewKey = localGenKey();
+                    }
+                } catch { previewKey = localGenKey(); }
+            }
+            const plans = subsState.plans || [];
+
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>${title}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+            <div class="modal-body">
+                <form onsubmit="saveLicenseFromModal(event, ${lic ? lic.id : 'null'})">
+                    ${lic ? '' : `<div class="form-group"><label>🔑 مفتاح الترخيص (يُنشأ تلقائياً)</label>
+                        <input value="${subsEsc(previewKey)}" readonly dir="ltr" style="font-family:monospace;letter-spacing:1px;background:var(--bg-active);"></div>`}
+                    <div class="form-row">
+                        <div class="form-group"><label>اسم الشركة *</label><input id="licCompany" value="${subsEsc(lic?.company || '')}" required></div>
+                        <div class="form-group"><label>البريد الإلكتروني</label><input id="licEmail" type="email" value="${subsEsc(lic?.email || '')}"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>الباقة</label>
+                            <select id="licPlan">${plans.map((p) => `<option value="${subsEsc(p.id)}" ${lic && lic.plan === p.id ? 'selected' : (!lic && p.id === 'starter' ? 'selected' : '')}>${subsEsc(p.name)}</option>`).join('')}</select></div>
+                        <div class="form-group"><label>مدة الصلاحية (يوم)</label><input id="licDuration" type="number" value="365" min="1" ${lic ? 'disabled' : ''}></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>حد الموظفين</label><input id="licMaxEmp" type="number" value="${lic?.maxEmployees || 50}" min="-1"></div>
+                        <div class="form-group"><label>حد الأجهزة</label><input id="licMaxDev" type="number" value="${lic?.maxDevices || 3}" min="1"></div>
+                    </div>
+                    <div class="form-group"><label>ملاحظات</label><textarea id="licNote">${subsEsc(lic?.note || '')}</textarea></div>
+                    <div class="form-actions" style="display:flex;gap:8px;justify-content:flex-end;">
+                        <button type="button" class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+                        <button type="submit" class="btn btn-primary">${lic ? '💾 حفظ التعديلات' : '🔑 إصدار الترخيص'}</button>
+                    </div>
+                </form>
+            </div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        function localGenKey() {
+            const alpha = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const blk = () => Array.from({ length: 4 }, () => alpha[Math.floor(Math.random() * alpha.length)]).join('');
+            return `HRMS-${blk()}-${blk()}-${blk()}-${blk()}`;
+        }
+
+        async function saveLicenseFromModal(e, licenseId) {
+            e.preventDefault();
+            const data = {
+                company: document.getElementById('licCompany').value.trim(),
+                email: document.getElementById('licEmail').value.trim() || null,
+                plan: document.getElementById('licPlan').value,
+                durationDays: parseInt(document.getElementById('licDuration').value) || 365,
+                maxEmployees: parseInt(document.getElementById('licMaxEmp').value) || 50,
+                maxDevices: parseInt(document.getElementById('licMaxDev').value) || 3,
+                note: document.getElementById('licNote').value.trim() || null
+            };
+            if (!data.company) return;
+
+            try {
+                const api = window.electronAPI;
+                if (api && api.subscriptions && api.subscriptions.createLicense) {
+                    if (licenseId) {
+                        // تعديل: عبر الحفظ المحلي للحقول غير المدعومة كتعديل مباشر — نعيد الإنشاء بحالة الحفظ
+                        await api.subscriptions.log({ licenseKey: (subsState.licenses.find(l => l.id === licenseId) || {}).key, company: data.company, action: 'create', device: 'تعديل من لوحة المسؤول' });
+                        showToast('ℹ️ لإنشاء ترخيص جديد استخدم زر «ترخيص جديد» — التعديل المباشر غير متاح للحقول الأساسية', 'success');
+                    } else {
+                        const lic = await api.subscriptions.createLicense(data);
+                        showToast(`✅ أُصدر الترخيص: ${lic.key}`, 'success');
+                    }
+                } else {
+                    // وضع بدون خادم: حفظ محلي
+                    const lic = {
+                        id: Date.now(), key: localGenKey(), ...data,
+                        status: 'pending', issuedAt: new Date().toISOString().split('T')[0],
+                        expiresAt: new Date(Date.now() + data.durationDays * 86400000).toISOString().split('T')[0],
+                        devicesUsed: 0, lastActivation: null,
+                        effectiveStatus: 'pending', daysLeft: data.durationDays, statusAr: 'بانتظار التفعيل'
+                    };
+                    subsState.licenses.unshift(lic);
+                    (subsState.logs ||= []).unshift({ id: Date.now(), licenseKey: lic.key, company: lic.company, action: 'create', device: 'لوحة المسؤول (محلي)', result: 'success', createdAt: new Date().toISOString() });
+                    subsState.stats = subsCalcStats(subsState.licenses);
+                    saveSubsLocal();
+                    showToast(`✅ أُصدر الترخيص محلياً: ${lic.key}`, 'success');
+                }
+                closeModal();
+                renderSubscriptions();
+            } catch (err) {
+                console.error(err);
+                showToast('❌ تعذر حفظ الترخيص: ' + (err.message || ''), 'error');
+            }
+        }
+
+        async function licenseAction(id, action) {
+            const lic = (subsState.licenses || []).find((l) => l.id === id);
+            if (!lic) return;
+
+            const confirmMsg = {
+                revoke: `هل تريد إلغاء ترخيص «${lic.company}» نهائياً؟`,
+                delete: `هل تريد حذف ترخيص «${lic.company}» وسجله نهائياً؟`,
+                suspend: `إيقاف ترخيص «${lic.company}» مؤقتاً؟`
+            }[action];
+            if (confirmMsg && !confirm(confirmMsg)) return;
+
+            try {
+                const api = window.electronAPI;
+                const hasBackend = api && api.subscriptions && api.subscriptions.setStatus;
+
+                if (hasBackend) {
+                    switch (action) {
+                        case 'activate': {
+                            const res = await api.subscriptions.activate(lic.key, 'لوحة تحكم المسؤول', null);
+                            if (!res.success) { showToast('❌ ' + res.message, 'error'); await loadSubscriptions(); return; }
+                            showToast('✅ تم تفعيل الترخيص بنجاح', 'success');
+                            break;
+                        }
+                        case 'suspend': await api.subscriptions.setStatus(id, 'suspended'); showToast('⏸️ تم إيقاف الترخيص', 'success'); break;
+                        case 'resume':   await api.subscriptions.setStatus(id, 'active');    showToast('▶️ تم استئناف الترخيص', 'success'); break;
+                        case 'revoke':   await api.subscriptions.setStatus(id, 'revoked');   showToast('❌ تم إلغاء الترخيص', 'success'); break;
+                        case 'restore':  await api.subscriptions.setStatus(id, 'pending');   showToast('♻️ أُعيد الترخيص إلى «بانتظار التفعيل»', 'success'); break;
+                        case 'extend':   await api.subscriptions.extend(id, 30);             showToast('➕30 يوم — تم تمديد الصلاحية', 'success'); break;
+                        case 'delete':   await api.subscriptions.deleteLicense(id);          showToast('🗑 تم حذف الترخيص', 'success'); break;
+                    }
+                } else {
+                    // وضع محلي (بدون خادم)
+                    switch (action) {
+                        case 'activate':
+                            if (['suspended', 'revoked'].includes(lic.status)) { showToast('❌ الترخيص ' + SUBS_STATUS[lic.status].ar, 'error'); return; }
+                            lic.status = 'active'; lic.lastActivation = new Date().toISOString();
+                            lic.devicesUsed = Math.min((lic.devicesUsed || 0) + 1, lic.maxDevices || 3);
+                            break;
+                        case 'suspend': lic.status = 'suspended'; break;
+                        case 'resume':  lic.status = 'active'; break;
+                        case 'revoke':  lic.status = 'revoked'; break;
+                        case 'restore': lic.status = 'pending'; break;
+                        case 'extend': {
+                            const base = new Date(lic.expiresAt) > new Date() ? new Date(lic.expiresAt) : new Date();
+                            lic.expiresAt = new Date(base.getTime() + 30 * 86400000).toISOString().split('T')[0];
+                            if (lic.status === 'pending') lic.status = 'active';
+                            break;
+                        }
+                        case 'delete':
+                            subsState.licenses = subsState.licenses.filter((x) => x.id !== id);
+                            break;
+                    }
+                    lic.effectiveStatus = lic.status;
+                    lic.daysLeft = Math.ceil((new Date(lic.expiresAt) - new Date()) / 86400000);
+                    (subsState.logs ||= []).unshift({ id: Date.now(), licenseKey: lic.key, company: lic.company, action: action === 'activate' ? 'activate' : action, device: 'لوحة المسؤول (محلي)', result: 'success', createdAt: new Date().toISOString() });
+                    subsState.stats = subsCalcStats(subsState.licenses);
+                    saveSubsLocal();
+                }
+                await loadSubscriptions();
+            } catch (err) {
+                console.error(err);
+                showToast('❌ ' + (err.message || 'تعذر تنفيذ الإجراء'), 'error');
+            }
+        }
+
+        async function savePlansFromTable() {
+            const rows = document.querySelectorAll('#plansTable tr[data-plan]');
+            const plans = [];
+            rows.forEach((row) => {
+                const id = row.dataset.plan;
+                const original = (subsState.plans || []).find((p) => p.id === id);
+                if (!original) return;
+                plans.push({
+                    ...original,
+                    price: parseInt(row.querySelector('.plan-price')?.value) || 0,
+                    maxEmployees: parseInt(row.querySelector('.plan-limit')?.value) ?? original.maxEmployees,
+                    enabled: !!row.querySelector('.plan-enabled')?.checked
+                });
+            });
+            if (!plans.length) { showToast('لا توجد باقات للحفظ', 'error'); return; }
+
+            try {
+                const api = window.electronAPI;
+                if (api && api.subscriptions && api.subscriptions.savePlans) {
+                    subsState.plans = await api.subscriptions.savePlans(plans);
+                } else {
+                    subsState.plans = plans;
+                    saveSubsLocal();
+                }
+                showToast('💾 تم حفظ الباقات بنجاح', 'success');
+                renderSubscriptions();
+            } catch (err) {
+                console.error(err);
+                showToast('❌ تعذر حفظ الباقات', 'error');
+            }
+        }
+
+        function openLicenseGateway() {
+            const tier = subsState.currentPlan || 'starter';
+            const company = subsState.companyName || '';
+            const email = (subsState.licenses || []).find((l) => l.company === company)?.email || '';
+            const url = `https://hrms-license-server.vercel.app/?plan=${encodeURIComponent(tier)}&company=${encodeURIComponent(company)}&email=${encodeURIComponent(email)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+            showToast('🌐 تم فتح بوابة الاشتراك وتفعيل التراخيص', 'success');
+        }
+
         // ==================== SETTINGS ====================
         const SUBSCRIPTION_TIERS = {
             free: { name: 'الباقة المجانية (Free)', desc: 'تشمل إدارة حتى 10 موظفين، الحضور والانصراف الأساسي.' },
@@ -1984,6 +2573,10 @@
             if (tierEl) {
                 settings.subscriptionTier = tierEl.value;
                 localStorage.setItem('hrms_subscription_tier', settings.subscriptionTier);
+                // مزامنة الفئة مع قاعدة البيانات حتى تعرضها لوحة الاشتراكات
+                if (window.electronAPI && window.electronAPI.saveSettings) {
+                    window.electronAPI.saveSettings({ subscriptionTier: settings.subscriptionTier }).catch(() => {});
+                }
             }
             renderPayroll();
             showToast('💾 تم حفظ جميع الإعدادات', 'success');
@@ -2306,6 +2899,7 @@
         // ==================== INIT ====================
         document.getElementById('mrhrFab').style.display = 'none';
         updateNotificationBadges();
+        loadSubscriptions(); // تحميل بيانات الاشتراكات (شارة القائمة + بطاقة اللوحة)
         console.log('✅ HRMS Pro v6.1 + Mr.HR AI Assistant — جاهز للعمل');
         console.log('🤖 Mr.HR: محلل ذكي للموظفين | استشارات مهنية | تحليلات فورية');
         console.log('💬 اكتب في لوحة Mr.HR أو انقر على الاقتراحات');

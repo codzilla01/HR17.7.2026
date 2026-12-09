@@ -65,6 +65,40 @@ const settings = [
     { key: 'subscriptionTier', value: 'starter' },
 ];
 
+// تراخيص تجريبية لمتابعة التفعيل
+const dayMs = 86400000;
+const iso = (offsetDays) => new Date(Date.now() + offsetDays * dayMs).toISOString().split('T')[0];
+const licenses = [
+    { key: 'HRMS-A7K2-M9PX-4TQR-8WZ3', company: 'شركة التقنية المتقدمة', email: 'hr@company.com',
+      plan: 'starter', status: 'active', issuedAt: iso(-300), expiresAt: iso(65),
+      maxEmployees: 50, maxDevices: 3, devicesUsed: 2, lastActivation: new Date(Date.now() - 2 * dayMs).toISOString(),
+      note: 'الاشتراك الرئيسي للشركة' },
+    { key: 'HRMS-B4M8-QW21-7JHD-3NFK', company: 'مجموعة النخبة التجارية', email: 'admin@elite-group.com',
+      plan: 'pro', status: 'pending', issuedAt: iso(-3), expiresAt: iso(362),
+      maxEmployees: 250, maxDevices: 5, devicesUsed: 0, lastActivation: null,
+      note: 'بانتظار أول تفعيل من العميل' },
+    { key: 'HRMS-C9R5-XZ73-2LMV-6PTA', company: 'مصانع الوادي الذهبية', email: 'it@wadi-gold.com',
+      plan: 'enterprise', status: 'active', issuedAt: iso(-700), expiresAt: iso(18),
+      maxEmployees: 999999, maxDevices: 10, devicesUsed: 4, lastActivation: new Date(Date.now() - 6 * 3600000).toISOString(),
+      note: 'ينتهي خلال أسبوعين — تذكير بالتجديد' },
+    { key: 'HRMS-D2T8-VB46-9KQE-5RJM', company: 'شركة النور للتجارة', email: 'contact@alnoor.com',
+      plan: 'starter', status: 'suspended', issuedAt: iso(-150), expiresAt: iso(215),
+      maxEmployees: 50, maxDevices: 3, devicesUsed: 1, lastActivation: new Date(Date.now() - 40 * dayMs).toISOString(),
+      note: 'موقوف مؤقتاً بطلب الدعم الفني' },
+    { key: 'HRMS-E5Y1-HG92-4XNB-7CKP', company: 'استوديو الإبداع الرقمي', email: 'ceo@creative-dz.com',
+      plan: 'free', status: 'active', issuedAt: iso(-60), expiresAt: iso(305),
+      maxEmployees: 10, maxDevices: 2, devicesUsed: 1, lastActivation: new Date(Date.now() - 10 * dayMs).toISOString(),
+      note: null },
+];
+
+const activationLogs = [
+    { licenseId: null, licenseKey: 'HRMS-C9R5-XZ73-2LMV-6PTA', company: 'مصانع الوادي الذهبية', action: 'activate', device: 'Windows-Desktop-01', ip: '185.44.12.8', result: 'success', createdAt: new Date(Date.now() - 6 * 3600000).toISOString() },
+    { licenseId: null, licenseKey: 'HRMS-A7K2-M9PX-4TQR-8WZ3', company: 'شركة التقنية المتقدمة', action: 'activate', device: 'MacBook-HR-Manager', ip: '41.33.201.14', result: 'success', createdAt: new Date(Date.now() - 2 * dayMs).toISOString() },
+    { licenseId: null, licenseKey: 'HRMS-D2T8-VB46-9KQE-5RJM', company: 'شركة النور للتجارة', action: 'suspend', device: 'لوحة تحكم المسؤول', ip: null, result: 'success', createdAt: new Date(Date.now() - 35 * dayMs).toISOString() },
+    { licenseId: null, licenseKey: 'HRMS-B4M8-QW21-7JHD-3NFK', company: 'مجموعة النخبة التجارية', action: 'create', device: 'لوحة تحكم المسؤول', ip: null, result: 'success', createdAt: new Date(Date.now() - 3 * dayMs).toISOString() },
+    { licenseId: null, licenseKey: 'HRMS-ZZ00-XXXX-XXXX-XXXX', company: '-', action: 'activate', device: 'Unknown-Device', ip: '92.104.55.7', result: 'failed', createdAt: new Date(Date.now() - 1 * dayMs).toISOString() },
+];
+
 async function main() {
     console.log('🌱 جارٍ تهيئة قاعدة البيانات...');
     await prisma.$initialize();
@@ -99,6 +133,18 @@ async function main() {
         await prisma.setting.upsert({ where: { key: s.key }, update: { value: s.value }, create: s });
     }
     console.log('✅ الإجازات، التقييمات، الطلبات، التنبيهات، التدريب، الأصول، الإعدادات');
+
+    // التراخيص وسجل التفعيل
+    await prisma.license.deleteMany({});
+    await prisma.activationLog.deleteMany({});
+    await prisma.license.createMany({ data: licenses });
+    // ربط السجلات بمفاتيح التراخيص الحقيقية
+    const keyToId = {};
+    for (const l of await prisma.license.findMany()) keyToId[l.key] = l.id;
+    await prisma.activationLog.createMany({
+        data: activationLogs.map((log) => ({ ...log, licenseId: keyToId[log.licenseKey] || null }))
+    });
+    console.log(`✅ التراخيص: ${licenses.length} | سجلات التفعيل: ${activationLogs.length}`);
 
     // سجلات حضور تجريبية
     const rows = [];

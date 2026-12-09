@@ -112,6 +112,32 @@ const DDL = [
         "id"    INTEGER PRIMARY KEY AUTOINCREMENT,
         "key"   TEXT NOT NULL UNIQUE,
         "value" TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS "License" (
+        "id"             INTEGER PRIMARY KEY AUTOINCREMENT,
+        "key"            TEXT NOT NULL UNIQUE,
+        "company"        TEXT NOT NULL,
+        "email"          TEXT,
+        "plan"           TEXT NOT NULL DEFAULT 'starter',
+        "status"         TEXT NOT NULL DEFAULT 'pending',
+        "issuedAt"       TEXT NOT NULL,
+        "expiresAt"      TEXT NOT NULL,
+        "maxEmployees"   INTEGER NOT NULL DEFAULT 50,
+        "maxDevices"     INTEGER NOT NULL DEFAULT 3,
+        "devicesUsed"    INTEGER NOT NULL DEFAULT 0,
+        "lastActivation" TEXT,
+        "note"           TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS "ActivationLog" (
+        "id"         INTEGER PRIMARY KEY AUTOINCREMENT,
+        "licenseId"  INTEGER,
+        "licenseKey" TEXT NOT NULL,
+        "company"    TEXT NOT NULL,
+        "action"     TEXT NOT NULL,
+        "device"     TEXT,
+        "ip"         TEXT,
+        "result"     TEXT NOT NULL DEFAULT 'success',
+        "createdAt"  TEXT NOT NULL
     )`
 ];
 
@@ -437,6 +463,8 @@ const prisma = {
     training: new Model('Training'),
     asset: new Model('Asset'),
     setting: new Model('Setting'),
+    license: new Model('License'),
+    activationLog: new Model('ActivationLog'),
 
     // توافق مع Prisma Client
     $disconnect: async () => { /* محرك مدمج — لا يوجد اتصال مفتوح */ },

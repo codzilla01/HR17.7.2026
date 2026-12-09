@@ -16,6 +16,7 @@ const { setupAssetHandlers } = require('../ipc/assetIpcHandlers');
 const { setupDataHandlers } = require('../ipc/dataIpcHandlers');
 const { setupReportHandlers } = require('../ipc/reportIpcHandlers');
 const { setupAIHandlers } = require('../ipc/aiIpcHandlers');
+const { setupSubscriptionHandlers } = require('../ipc/subscriptionIpcHandlers');
 const { buildAppMenu } = require('./menu');
 
 // تهيئة جميع قنوات IPC مرة واحدة
@@ -33,6 +34,7 @@ function setupAllIpcHandlers() {
     setupDataHandlers();
     setupReportHandlers();
     setupAIHandlers();
+    setupSubscriptionHandlers();
 }
 
 function createWindow() {
