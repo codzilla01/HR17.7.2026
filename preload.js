@@ -2,12 +2,23 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const api = {
     // -------------------- المصادقة --------------------
+    // مساحة auth المتداخلة (تستخدمها Portal.html) + المفاتيح المسطحة للتوافق
+    auth: {
+        login: (code, pass) => ipcRenderer.invoke('auth:login', code, pass),
+        logout: (token) => ipcRenderer.send('auth:logout', token),
+        getEmployeeData: (token) => ipcRenderer.invoke('auth:getEmployeeData', token),
+        getProfile: (token) => ipcRenderer.invoke('user:get-profile', token),
+        checkPermission: (action, token) => ipcRenderer.invoke('auth:check-permission', token || null, action),
+        authenticateEmployee: (code, password) => ipcRenderer.invoke('authenticateEmployee', code, password),
+        authenticateAdmin: (username, password) => ipcRenderer.invoke('authenticateAdmin', username, password)
+    },
     authenticateEmployee: (code, password) => ipcRenderer.invoke('authenticateEmployee', code, password),
     authenticateAdmin: (username, password) => ipcRenderer.invoke('authenticateAdmin', username, password),
-    login: (credentials) => ipcRenderer.invoke('auth:login', credentials),
-    getProfile: () => ipcRenderer.invoke('user:get-profile'),
-    checkPermission: (action) => ipcRenderer.invoke('auth:check-permission', action),
-    logout: () => ipcRenderer.send('auth:logout'),
+    login: (code, pass) => ipcRenderer.invoke('auth:login', code, pass),
+    getProfile: (token) => ipcRenderer.invoke('user:get-profile', token),
+    getEmployeeData: (token) => ipcRenderer.invoke('auth:getEmployeeData', token),
+    checkPermission: (action, token) => ipcRenderer.invoke('auth:check-permission', token || null, action),
+    logout: (token) => ipcRenderer.send('auth:logout', token),
 
     // -------------------- الموظفين --------------------
     getEmployees: () => ipcRenderer.invoke('getEmployees'),
@@ -63,11 +74,13 @@ const api = {
     onFactoryReset: (callback) => ipcRenderer.on('factory-reset', () => callback()),
     onBackupNow: (callback) => ipcRenderer.on('backup-now', () => callback()),
     exportComplete: (filePath, data) => ipcRenderer.send('export-complete', filePath, data),
-    getVersion: () => '6.1.0'
+    getVersion: () => '7.0.0'
 };
 
 const reportsApi = {
-    exportExcel: () => ipcRenderer.invoke('report:exportExcel')
+    exportExcel: () => ipcRenderer.invoke('report:exportExcel'),
+    exportPayrollExcel: (monthLabel) => ipcRenderer.invoke('report:exportPayrollExcel', monthLabel),
+    exportPDF: () => ipcRenderer.invoke('report:exportPDF')
 };
 
 const attendanceApi = {
@@ -121,6 +134,17 @@ const assetsApi = {
     deleteAsset: (id) => ipcRenderer.invoke('assets:deleteAsset', id),
 };
 
+// -------------------- بوابة الموظف (Self-Service) --------------------
+const portalApi = {
+    getMyAttendance: (empId) => ipcRenderer.invoke('attendance:getEmployeeAttendance', empId),
+    getMyLeaves: (empId) => ipcRenderer.invoke('leaves:getEmployeeLeaves', empId),
+    getMyRequests: (empId) => ipcRenderer.invoke('requests:getEmployeeRequests', empId),
+    getMyPerformances: (empId) => ipcRenderer.invoke('performances:getEmployeePerformances', empId),
+    applyLeave: (data) => ipcRenderer.invoke('leaves:addLeave', data),
+    createRequest: (data) => ipcRenderer.invoke('requests:addRequest', data),
+    punch: (empId, method, location) => ipcRenderer.invoke('attendance:punch', empId, method, location),
+};
+
 contextBridge.exposeInMainWorld('electronAPI', {
     ...api,
     ...reportsApi,
@@ -131,7 +155,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ...notificationsApi,
     ...settingsApi,
     ...trainingsApi,
-    ...assetsApi
+    ...assetsApi,
+    ...portalApi
 });
 
 contextBridge.exposeInMainWorld('reportsAPI', reportsApi);
@@ -149,3 +174,4 @@ const aiApi = {
 };
 
 contextBridge.exposeInMainWorld('aiAPI', aiApi);
+contextBridge.exposeInMainWorld('portalAPI', portalApi);

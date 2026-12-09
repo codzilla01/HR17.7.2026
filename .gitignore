@@ -1,0 +1,17 @@
+# الاعتماديات
+node_modules/
+
+# مخرجات التقارير
+exports/
+
+# بيانات محلية مؤقتة
+.hrms-data/
+
+# بيئة التطوير
+.env
+*.log
+npm-debug.log*
+
+# أنظمة التشغيل
+.DS_Store
+Thumbs.db

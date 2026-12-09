@@ -1,0 +1,166 @@
+// اختبارات قنوات IPC: تسجيل جميع القنوات دون تعارض + تكامل preload
+// (يحاكي وحدة electron لتعمل الاختبارات خارج بيئة Electron)
+
+jest.mock('electron', () => {
+    // خريطة القنوات المسجلة — داخل المصنع لتفادي تحذير jest.mock
+    const channels = new Map();
+    const register = (channel) => {
+        channels.set(channel, (channels.get(channel) || 0) + 1);
+    };
+    return {
+        __channels: channels,
+        ipcMain: {
+            handle: jest.fn(register),
+            on: jest.fn(register)
+        },
+        contextBridge: {
+            exposeInMainWorld: jest.fn()
+        },
+        ipcRenderer: {
+            invoke: jest.fn(async () => ({})),
+            send: jest.fn(),
+            on: jest.fn()
+        },
+        app: {
+            getPath: jest.fn(() => require('os').tmpdir()),
+            getVersion: jest.fn(() => '7.0.0'),
+            whenReady: jest.fn(() => ({ then: jest.fn() })),
+            on: jest.fn()
+        },
+        BrowserWindow: jest.fn(),
+        dialog: { showMessageBox: jest.fn() },
+        Menu: { buildFromTemplate: jest.fn(), setApplicationMenu: jest.fn() }
+    };
+});
+
+const registeredChannels = require('electron').__channels;
+
+describe('تسجيل قنوات IPC', () => {
+    test('جميع وحدات IPC تُسجَّل دون تعارض القنوات', () => {
+        const { setupAuthHandlers } = require('../src/ipc/authIpcHandlers');
+        const { setupEmployeeHandlers } = require('../src/ipc/employeeIpcHandlers');
+        const { setupAttendanceHandlers } = require('../src/ipc/attendanceIpcHandlers');
+        const { setupLeaveHandlers } = require('../src/ipc/leaveIpcHandlers');
+        const { setupPerformanceHandlers } = require('../src/ipc/performanceIpcHandlers');
+        const { setupRequestHandlers } = require('../src/ipc/requestIpcHandlers');
+        const { setupNotificationHandlers } = require('../src/ipc/notificationIpcHandlers');
+        const { setupSettingsHandlers } = require('../src/ipc/settingsIpcHandlers');
+        const { setupTrainingHandlers } = require('../src/ipc/trainingIpcHandlers');
+        const { setupAssetHandlers } = require('../src/ipc/assetIpcHandlers');
+        const { setupDataHandlers } = require('../src/ipc/dataIpcHandlers');
+        const { setupReportHandlers } = require('../src/ipc/reportIpcHandlers');
+        const { setupAIHandlers } = require('../src/ipc/aiIpcHandlers');
+
+        setupAuthHandlers();
+        setupEmployeeHandlers();
+        setupAttendanceHandlers();
+        setupLeaveHandlers();
+        setupPerformanceHandlers();
+        setupRequestHandlers();
+        setupNotificationHandlers();
+        setupSettingsHandlers();
+        setupTrainingHandlers();
+        setupAssetHandlers();
+        setupDataHandlers();
+        setupReportHandlers();
+        setupAIHandlers();
+
+        // لا قناة تُسجَّل مرتين (يسبب خطأ "already registered" في Electron)
+        const duplicates = [...registeredChannels.entries()].filter(([, count]) => count > 1);
+        expect(duplicates).toEqual([]);
+
+        // القنوات الأساسية المطلوبة لـ preload.js موجودة
+        const required = [
+            'auth:login', 'auth:logout', 'authenticateEmployee', 'authenticateAdmin',
+            'auth:getEmployeeData', 'user:get-profile', 'auth:check-permission',
+            'getEmployees', 'saveEmployee', 'deleteEmployee',
+            'getAttendance', 'addAttendance', 'updateAttendance', 'deleteAttendance',
+            'getLeaves', 'addLeave', 'approveLeave', 'rejectLeave', 'deleteLeave',
+            'getPerformances', 'addPerformance', 'deletePerformance',
+            'getRequests', 'addRequest', 'updateRequestStatus', 'deleteRequest',
+            'getNotifications', 'addNotification', 'markNotificationRead',
+            'getSettings', 'saveSettings',
+            'getTrainings', 'saveTraining', 'deleteTraining',
+            'getAssets', 'saveAsset', 'deleteAsset',
+            'save-data', 'load-data',
+            'report:exportExcel', 'report:exportPayrollExcel', 'report:exportPDF',
+            'ai:ask'
+        ];
+        for (const channel of required) {
+            expect(registeredChannels.has(channel)).toBe(true);
+        }
+
+        // القنوات الاسماوية (Namespaced) للتوافق مع النسخ السابقة
+        const namespaced = [
+            'attendance:getAttendance', 'leaves:getLeaves',
+            'performances:getPerformances', 'requests:getRequests',
+            'notifications:getNotifications', 'settings:getSettings',
+            'trainings:getTrainings', 'assets:getAssets',
+            'employee:getAll', 'employee:add'
+        ];
+        for (const channel of namespaced) {
+            expect(registeredChannels.has(channel)).toBe(true);
+        }
+
+        expect(registeredChannels.size).toBeGreaterThanOrEqual(required.length + namespaced.length);
+    });
+});
+
+describe('preload.js', () => {
+    const { contextBridge } = require('electron');
+    const exposed = {};
+
+    beforeAll(() => {
+        // تسجيل كل ما يُعرَض في العالم
+        contextBridge.exposeInMainWorld.mockImplementation((key, api) => {
+            exposed[key] = api;
+        });
+        require('../preload');
+    });
+
+    test('يعرِض electronAPI بجميع النطاقات', () => {
+        expect(exposed.electronAPI).toBeDefined();
+        const api = exposed.electronAPI;
+        // المصادقة
+        expect(typeof api.login).toBe('function');
+        expect(typeof api.logout).toBe('function');
+        expect(typeof api.getEmployeeData).toBe('function');
+        expect(typeof api.checkPermission).toBe('function');
+        // الموظفون / الحضور / الإجازات
+        expect(typeof api.getEmployees).toBe('function');
+        expect(typeof api.getAttendance).toBe('function');
+        expect(typeof api.getLeaves).toBe('function');
+        // التقارير / الذكاء
+        expect(typeof api.exportExcel).toBe('function');
+        expect(typeof api.exportPDF).toBe('function');
+        // مساحة auth المتداخلة (Portal.html)
+        expect(typeof api.auth.login).toBe('function');
+        expect(typeof api.auth.logout).toBe('function');
+        expect(typeof api.auth.getEmployeeData).toBe('function');
+        // بوابة الموظف
+        expect(typeof api.getMyAttendance).toBe('function');
+        expect(typeof api.applyLeave).toBe('function');
+        expect(typeof api.createRequest).toBe('function');
+        expect(typeof api.punch).toBe('function');
+    });
+
+    test('login يمرر الكود وكلمة المرور كمتغيرين منفصلين', () => {
+        const { ipcRenderer } = require('electron');
+        exposed.electronAPI.auth.login('EMP-001', '123456');
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('auth:login', 'EMP-001', '123456');
+    });
+
+    test('getEmployeeData تمرر التوكن', () => {
+        const { ipcRenderer } = require('electron');
+        exposed.electronAPI.auth.getEmployeeData('token-abc');
+        expect(ipcRenderer.invoke).toHaveBeenCalledWith('auth:getEmployeeData', 'token-abc');
+    });
+
+    test('واجهات مستقلة (portalAPI / aiAPI / reportsAPI) مُعرَضة', () => {
+        expect(exposed.portalAPI).toBeDefined();
+        expect(exposed.aiAPI).toBeDefined();
+        expect(exposed.reportsAPI).toBeDefined();
+        expect(typeof exposed.portalAPI.applyLeave).toBe('function');
+        expect(typeof exposed.aiAPI.ask).toBe('function');
+    });
+});
