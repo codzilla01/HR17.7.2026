@@ -16,6 +16,7 @@
             --gray-600: #475569;
             --success: #16a34a;
             --danger: #dc2626;
+            --warning: #d97706;
             --radius: 8px;
             --radius-lg: 12px;
             --font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
@@ -23,7 +24,7 @@
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: var(--font-family); background: var(--bg-body); color: var(--primary-text); line-height: 1.6; min-height: 100vh; }
-        
+
         .login-container { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg-body); padding: 20px; }
         .login-card { background: var(--bg-card); border-radius: var(--radius-lg); padding: 48px 40px; width: 460px; max-width: 95vw; border: 1px solid var(--border); z-index: 1; }
         .login-logo { text-align: center; margin-bottom: 28px; }
@@ -31,24 +32,83 @@
         .login-logo h2 { font-size: 22px; margin: 0; font-weight: 700; }
         .form-group { margin-bottom: 20px; }
         .form-group label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
-        .form-group input { width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 15px; background: var(--bg-card); }
-        .form-group input:focus { outline: none; border-color: var(--primary-blue); }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 15px; background: var(--bg-card); font-family: var(--font-family); }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--primary-blue); }
         .btn-primary { background: var(--primary-blue); color: #fff; width: 100%; padding: 14px; border: none; border-radius: var(--radius); font-size: 16px; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
         .btn-primary:hover { background: var(--primary-blue-dark); }
         .login-error { color: var(--danger); font-size: 13px; text-align: center; margin-top: 8px; display: none; }
         .login-error.show { display: block; }
-        
+
         .app-container { display: none; min-height: 100vh; }
         .app-container.active { display: block; }
         .mobile-header { background: var(--bg-card); padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
-        .mobile-header .emp-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--primary-text); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; }
+        .mobile-header .emp-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--primary-text); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; overflow: hidden; }
         .logout-btn { background: #fef2f2; color: var(--danger); border: none; padding: 8px 12px; border-radius: var(--radius); cursor: pointer; font-weight: 600; font-size: 13px; }
-        .main-content { padding: 24px 16px; max-width: 800px; margin: 0 auto; text-align: center; }
-        
+        .main-content { padding: 24px 16px; max-width: 860px; margin: 0 auto; }
+
         .toast { position: fixed; bottom: 20px; left: 20px; right: 20px; background: var(--primary-text); color: #fff; padding: 14px 24px; border-radius: var(--radius); font-weight: 600; font-size: 14px; text-align: center; display: none; z-index: 400; }
         .toast.show { display: block; }
         .toast.success { border-right: 4px solid var(--success); }
         .toast.error { border-right: 4px solid var(--danger); }
+
+        /* ---- بطاقات الملخص ---- */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; text-align: center; }
+        .stat-card .value { font-size: 24px; font-weight: 800; color: var(--primary-blue); }
+        .stat-card .label { font-size: 12px; color: var(--gray-500); margin-top: 4px; }
+
+        /* ---- التبويبات ---- */
+        .tabs { display: flex; gap: 6px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 6px; margin-bottom: 16px; overflow-x: auto; }
+        .tab-btn { flex: 1; min-width: 90px; padding: 10px 8px; border: none; background: transparent; border-radius: var(--radius); font-family: var(--font-family); font-weight: 600; font-size: 14px; color: var(--gray-600); cursor: pointer; transition: var(--transition); white-space: nowrap; }
+        .tab-btn.active { background: var(--primary-blue); color: #fff; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+        .panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; }
+        .panel h3 { font-size: 16px; margin-bottom: 12px; color: var(--primary-blue); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        /* ---- الجداول ---- */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .data-table th, .data-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+        .data-table th { background: #f1f5f9; font-weight: 700; color: var(--gray-600); font-size: 12px; }
+        .data-table tr:last-child td { border-bottom: none; }
+        .empty-state { text-align: center; color: var(--gray-500); padding: 24px 8px; font-size: 14px; }
+
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .badge.success { background: #dcfce7; color: var(--success); }
+        .badge.warning { background: #fef3c7; color: var(--warning); }
+        .badge.danger { background: #fee2e2; color: var(--danger); }
+        .badge.info { background: #dbeafe; color: var(--primary-blue); }
+
+        /* ---- بطاقة الملف الشخصي ---- */
+        .profile-card { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+        .profile-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--primary-blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; overflow: hidden; flex-shrink: 0; }
+        .profile-details { flex: 1; min-width: 200px; }
+        .profile-details h2 { font-size: 20px; margin-bottom: 4px; }
+        .profile-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--gray-500); font-size: 13px; margin-top: 6px; }
+        .profile-salary { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius); padding: 10px 14px; font-size: 13px; min-width: 160px; }
+        .profile-salary strong { display: block; font-size: 18px; color: var(--primary-blue); }
+
+        .btn { padding: 9px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-card); font-family: var(--font-family); font-weight: 600; font-size: 13px; cursor: pointer; transition: var(--transition); }
+        .btn:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+        .btn-blue { background: var(--primary-blue); border-color: var(--primary-blue); color: #fff; }
+        .btn-blue:hover { background: var(--primary-blue-dark); color: #fff; }
+        .btn-green { background: var(--success); border-color: var(--success); color: #fff; }
+        .btn-green:hover { filter: brightness(0.95); color: #fff; }
+
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        .form-actions { margin-top: 14px; display: flex; gap: 8px; justify-content: flex-start; }
+        .form-actions .btn-blue { min-width: 140px; }
+        textarea { resize: vertical; min-height: 70px; }
+
+        @media (max-width: 560px) {
+            .main-content { padding: 16px 10px; }
+            .profile-card { flex-direction: column; text-align: center; }
+            .profile-meta { justify-content: center; }
+            .data-table { font-size: 12px; }
+            .data-table th, .data-table td { padding: 8px 5px; }
+        }
     </style>
 </head>
 <body>
@@ -90,10 +150,160 @@
         </div>
 
         <div class="main-content">
-            <div style="background:#fff; padding:30px; border-radius:12px; border:1px solid #e2e8f0; margin-top:20px;">
-                <h3 style="color:#2563eb; margin-bottom:10px;">بوابة الخدمة الذاتية قيد التحديث</h3>
-                <p style="color:#64748b;">تم تسجيل الدخول بنجاح عبر النظام الأمني الجديد. سيتم إطلاق واجهات الحضور، الإجازات، والرواتب عند اكتمال المرحلة الرابعة (الوحدات الأساسية).</p>
+
+            <!-- بطاقات الملخص -->
+            <div class="stats-grid">
+                <div class="stat-card"><div class="value" id="statAttendance">—</div><div class="label">سجلات الحضور</div></div>
+                <div class="stat-card"><div class="value" id="statLeaves">—</div><div class="label">طلبات الإجازة</div></div>
+                <div class="stat-card"><div class="value" id="statRequests">—</div><div class="label">الطلبات الإدارية</div></div>
+                <div class="stat-card"><div class="value" id="statBalance">—</div><div class="label">رصيد الإجازات</div></div>
             </div>
+
+            <!-- الملف الشخصي -->
+            <div class="panel">
+                <div class="profile-card">
+                    <div class="profile-avatar" id="profileAvatar">أ</div>
+                    <div class="profile-details">
+                        <h2 id="profileName">—</h2>
+                        <div id="profilePosition" style="color:#475569; font-weight:600;">—</div>
+                        <div class="profile-meta">
+                            <span id="profileCode">الكود: —</span>
+                            <span id="profileDept">القسم: —</span>
+                            <span id="profileJoin">تاريخ التعيين: —</span>
+                            <span id="profileStatus">الحالة: —</span>
+                        </div>
+                    </div>
+                    <div class="profile-salary">
+                        الرصيد المتاح
+                        <strong id="profileLeaveBalance">— يوم</strong>
+                        <span id="profileUsedLeaves" style="color:#64748b;">مستخدم: —</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- التبويبات -->
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="attendance" onclick="switchTab('attendance')">🕐 الحضور</button>
+                <button class="tab-btn" data-tab="leaves" onclick="switchTab('leaves')">🌴 الإجازات</button>
+                <button class="tab-btn" data-tab="requests" onclick="switchTab('requests')">📨 الطلبات</button>
+                <button class="tab-btn" data-tab="performance" onclick="switchTab('performance')">⭐ التقييم</button>
+            </div>
+
+            <!-- حضوري -->
+            <div class="tab-panel active" id="tab-attendance">
+                <div class="panel">
+                    <h3>
+                        🕐 سجلات الحضور والانصراف
+                        <button class="btn btn-green" id="punchBtn" onclick="punchToday()">⏱️ تسجيل حضور/انصراف اليوم</button>
+                    </h3>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table" id="attendanceTable">
+                            <thead><tr><th>التاريخ</th><th>الدخول</th><th>الخروج</th><th>الطريقة</th><th>الموقع</th><th>الحالة</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="attendanceEmpty" style="display:none;">لا توجد سجلات حضور بعد</div>
+                </div>
+            </div>
+
+            <!-- الإجازات -->
+            <div class="tab-panel" id="tab-leaves">
+                <div class="panel">
+                    <h3>📝 تقديم طلب إجازة جديد</h3>
+                    <form onsubmit="submitLeave(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>نوع الإجازة</label>
+                                <select id="leaveType" required>
+                                    <option value="سنوية">سنوية</option>
+                                    <option value="مرضية">مرضية</option>
+                                    <option value="طارئة">طارئة</option>
+                                    <option value="دراسية">دراسية</option>
+                                    <option value="بدون راتب">بدون راتب</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>من تاريخ</label>
+                                <input type="date" id="leaveStart" required>
+                            </div>
+                            <div class="form-group">
+                                <label>إلى تاريخ</label>
+                                <input type="date" id="leaveEnd" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>السبب</label>
+                            <textarea id="leaveReason" placeholder="سبب الإجازة..." required></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-blue">إرسال الطلب</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="panel">
+                    <h3>🌴 طلباتي</h3>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table" id="leavesTable">
+                            <thead><tr><th>النوع</th><th>من</th><th>إلى</th><th>الأيام</th><th>السبب</th><th>الحالة</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="leavesEmpty" style="display:none;">لم تقدّم أي طلبات إجازة بعد</div>
+                </div>
+            </div>
+
+            <!-- الطلبات -->
+            <div class="tab-panel" id="tab-requests">
+                <div class="panel">
+                    <h3>📨 تقديم طلب إداري</h3>
+                    <form onsubmit="submitRequest(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>نوع الطلب</label>
+                                <select id="reqType" required>
+                                    <option value="طلب ترقية">طلب ترقية</option>
+                                    <option value="شكوى">شكوى</option>
+                                    <option value="طلب مستندات">طلب مستندات</option>
+                                    <option value="طلب تدريب">طلب تدريب</option>
+                                    <option value="طلب عام">طلب عام</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>التفاصيل</label>
+                            <textarea id="reqDetails" placeholder="اكتب تفاصيل طلبك..." required></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-blue">إرسال الطلب</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="panel">
+                    <h3>📋 طلباتي</h3>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table" id="requestsTable">
+                            <thead><tr><th>النوع</th><th>التفاصيل</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="requestsEmpty" style="display:none;">لا توجد طلبات مسجلة</div>
+                </div>
+            </div>
+
+            <!-- التقييم -->
+            <div class="tab-panel" id="tab-performance">
+                <div class="panel">
+                    <h3>⭐ سجل التقييمات</h3>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table" id="perfTable">
+                            <thead><tr><th>الفترة</th><th>النتيجة</th><th>التقدير</th><th>المقيّم</th><th>التاريخ</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="perfEmpty" style="display:none;">لا توجد تقييمات بعد</div>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -102,7 +312,15 @@
     <script>
         let currentEmployee = null;
 
-        // ==================== AUTHENTICATION (Phase 3) ====================
+        // ==================== التبويبات ====================
+        function switchTab(name) {
+            document.querySelectorAll('.tab-btn').forEach(b =>
+                b.classList.toggle('active', b.dataset.tab === name));
+            document.querySelectorAll('.tab-panel').forEach(p =>
+                p.classList.toggle('active', p.id === 'tab-' + name));
+        }
+
+        // ==================== المصادقة (المرحلة الرابعة) ====================
         async function handleLogin(e) {
             e.preventDefault();
             const code = document.getElementById('loginUser').value.trim();
@@ -111,24 +329,30 @@
 
             try {
                 const result = await window.electronAPI.auth.login(code, pass);
-                
-                if (result.success) {
-                    sessionStorage.setItem('hrms_portal_token', result.token);
-                    currentEmployee = result.user;
-                    
-                    errEl.classList.remove('show');
-                    document.getElementById('loginPage').style.display = 'none';
-                    document.getElementById('appContainer').classList.add('active');
-                    
-                    document.getElementById('empNameDisplay').textContent = currentEmployee.name;
-                    document.getElementById('empDeptDisplay').textContent = currentEmployee.dept || 'موظف';
-                    document.getElementById('empAvatar').textContent = currentEmployee.name.charAt(0);
-                    
-                    showToast('✅ تم تسجيل الدخول بنجاح', 'success');
-                } else {
+
+                if (!result.success) {
                     errEl.textContent = '❌ ' + result.message;
                     errEl.classList.add('show');
+                    return;
                 }
+
+                // 🔄 التوجيه الذكي: المدير إلى النظام الشامل، الموظف إلى البوابة
+                if (result.user && (result.user.role === 'مدير النظام' || result.user.isAdmin)) {
+                    sessionStorage.setItem('current_user', JSON.stringify(result.user));
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                sessionStorage.setItem('hrms_portal_token', result.token);
+                sessionStorage.setItem('current_user', JSON.stringify(result.user));
+                currentEmployee = result.user;
+
+                errEl.classList.remove('show');
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('appContainer').classList.add('active');
+
+                await loadPortalData();
+                showToast('✅ تم تسجيل الدخول بنجاح', 'success');
             } catch (error) {
                 console.error('Login Error:', error);
                 errEl.textContent = '❌ خطأ في الاتصال بالخادم الداخلي';
@@ -139,102 +363,239 @@
         async function executeLogout() {
             const token = sessionStorage.getItem('hrms_portal_token');
             if (token) {
-                try {
-                    await window.electronAPI.auth.logout(token);
-                } catch (e) {
-                    console.error("Logout Error", e);
-                }
-                sessionStorage.removeItem('hrms_portal_token');
+                try { await window.electronAPI.auth.logout(token); } catch (e) { console.error('Logout Error', e); }
             }
-            
+            sessionStorage.removeItem('hrms_portal_token');
+            sessionStorage.removeItem('current_user');
             currentEmployee = null;
             document.getElementById('loginPage').style.display = 'flex';
             document.getElementById('appContainer').classList.remove('active');
             showToast('👋 تم تسجيل الخروج بأمان', 'success');
         }
 
-        function showToast(msg, type) { 
-            const toast = document.getElementById('toast'); 
-            toast.textContent = msg; 
-            toast.className = 'toast show ' + (type || 'success'); 
-            clearTimeout(toast._timeout); 
-            toast._timeout = setTimeout(() => toast.classList.remove('show'), 3500); 
-        }
+        // ==================== تحميل بيانات البوابة ====================
+        async function loadPortalData() {
+            const token = sessionStorage.getItem('hrms_portal_token');
 
-    async function getEmployeeData() {
-        const token = sessionStorage.getItem('hrms_portal_token');
-        if (token) {
+            // 1) بيانات الموظف
+            let employee = null;
             try {
-                const employee = await window.electronAPI.auth.getEmployeeData(token);
-                return employee;
+                employee = await window.electronAPI.auth.getEmployeeData(token);
+            } catch (e) { console.error('Get Employee Data Error', e); }
+
+            if (employee) {
+                currentEmployee = { ...currentEmployee, ...employee };
+                renderProfile(currentEmployee);
             }
-            catch (e) {
-                console.error("Get Employee Data Error", e);
+
+            // 2) الحضور / الإجازات / الطلبات / التقييمات
+            await Promise.all([
+                loadAttendance(),
+                loadLeaves(),
+                loadRequests(),
+                loadPerformance()
+            ]);
+        }
+
+        function renderProfile(emp) {
+            const name = emp.name || 'موظف';
+            document.getElementById('empNameDisplay').textContent = name;
+            document.getElementById('empDeptDisplay').textContent = emp.dept || 'موظف';
+            document.getElementById('empAvatar').textContent = name.charAt(0);
+            document.getElementById('profileAvatar').textContent = name.charAt(0);
+
+            document.getElementById('profileName').textContent = name;
+            document.getElementById('profilePosition').textContent = emp.position || '—';
+            document.getElementById('profileCode').textContent = 'الكود: ' + (emp.code || '—');
+            document.getElementById('profileDept').textContent = 'القسم: ' + (emp.dept || '—');
+            document.getElementById('profileJoin').textContent = 'تاريخ التعيين: ' + (emp.joinDate || '—');
+            document.getElementById('profileStatus').textContent = 'الحالة: ' + (emp.status || 'نشط');
+            document.getElementById('profileLeaveBalance').textContent = (emp.leaveBalance ?? '—') + ' يوم';
+            document.getElementById('profileUsedLeaves').textContent = 'المستخدم: ' + (emp.usedLeaves ?? '—');
+            document.getElementById('statBalance').textContent = emp.leaveBalance ?? '—';
+        }
+
+        function empId() {
+            if (currentEmployee && currentEmployee.id) return currentEmployee.id;
+            try { return JSON.parse(sessionStorage.getItem('current_user')).id; } catch { return null; }
+        }
+
+        // ==================== الحضور ====================
+        async function loadAttendance() {
+            const tbody = document.querySelector('#attendanceTable tbody');
+            tbody.innerHTML = '';
+            let rows = [];
+            try { rows = (await window.electronAPI.getMyAttendance(empId())) || []; } catch (e) { console.error(e); }
+
+            document.getElementById('statAttendance').textContent = rows.length;
+            document.getElementById('attendanceEmpty').style.display = rows.length ? 'none' : 'block';
+
+            rows.slice(0, 15).forEach(r => {
+                const tr = document.createElement('tr');
+                const badge = r.status === 'متأخر'
+                    ? '<span class="badge danger">متأخر</span>'
+                    : '<span class="badge success">حاضر</span>';
+                tr.innerHTML = `
+                    <td>${r.date}</td>
+                    <td>${r.checkIn || '—'}</td>
+                    <td>${r.checkOut || '—'}</td>
+                    <td>${r.method || '—'}</td>
+                    <td>${r.location || '—'}</td>
+                    <td>${badge}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function punchToday() {
+            try {
+                const result = await window.electronAPI.punch(empId(), 'تطبيق', 'بوابة الموظفين');
+                if (result) {
+                    showToast('✅ تم تسجيل الحضور/الانصراف بنجاح', 'success');
+                    await loadAttendance();
+                }
+            } catch (e) {
+                console.error(e);
+                showToast('❌ تعذر تسجيل الحضور', 'error');
             }
         }
-        return null;
-    }
 
-        getEmployeeData().then(employee => {
-        console.log("Employee Data", getEmployeeData());
-        if (employee) {
-            document.getElementById('empNameDisplay').textContent = employee.name;
-            document.getElementById('empDeptDisplay').textContent = employee.dept || 'موظف';
-            document.getElementById('empAvatar').innerHTML = `<img src="${employee.image}" alt="Employee Avatar" style="width: 44px; height: 44px; border-radius: 50%;">`;
+        // ==================== الإجازات ====================
+        async function loadLeaves() {
+            const tbody = document.querySelector('#leavesTable tbody');
+            tbody.innerHTML = '';
+            let rows = [];
+            try { rows = (await window.electronAPI.getMyLeaves(empId())) || []; } catch (e) { console.error(e); }
+
+            document.getElementById('statLeaves').textContent = rows.length;
+            document.getElementById('leavesEmpty').style.display = rows.length ? 'none' : 'block';
+
+            rows.forEach(r => {
+                const badge = r.status === 'معتمدة' ? 'success'
+                    : r.status === 'مرفوضة' ? 'danger' : 'warning';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${r.type}</td>
+                    <td>${r.startDate}</td>
+                    <td>${r.endDate}</td>
+                    <td>${r.days}</td>
+                    <td>${r.reason || '—'}</td>
+                    <td><span class="badge ${badge}">${r.status}</span></td>`;
+                tbody.appendChild(tr);
+            });
         }
-    }).catch(e => {
-        console.error("Get Employee Data Error", e);
-    });
 
-    // يوضع هذا الكود في ملف Portal.html أو ملف الدخول الموحد
-async function handleLogin(e) {
-    e.preventDefault();
-    const code = document.getElementById('loginUser').value.trim();
-    const pass = document.getElementById('loginPass').value.trim();
-    const errEl = document.getElementById('loginError');
+        async function submitLeave(e) {
+            e.preventDefault();
+            const start = document.getElementById('leaveStart').value;
+            const end = document.getElementById('leaveEnd').value;
+            if (!start || !end) return;
 
-    try {
-        // الاتصال بالخادم الداخلي عبر Electron API
-        const result = await window.electronAPI.auth.login(code, pass);
-        
-        if (result.success) {
-            // حفظ التوكن وبيانات المستخدم في الجلسة (Session)
-            sessionStorage.setItem('hrms_portal_token', result.token);
-            sessionStorage.setItem('current_user', JSON.stringify(result.user));
-            
-            // 🔄 نظام التوجيه الذكي (Smart Routing)
-            if (result.user.role === 'Manager') {
-                // توجيه المدير إلى لوحة الإدارة الخاصة بالقسم
-                window.location.href = 'manager.html';
-            } else if (result.user.role === 'Admin') {
-                // توجيه الأدمن إلى النظام الشامل
-                window.location.href = 'index.html';
-            } else {
-                // تفعيل واجهة الموظف العادي في نفس الصفحة
-                currentEmployee = result.user;
-                getEmployeeData().then(employee => {
-                    console.log("Employee Data", employee);
-                    if (employee) {
-                        document.getElementById('empNameDisplay').textContent = employee.name;
-                        document.getElementById('empDeptDisplay').textContent = employee.dept || 'موظف';
-                        document.getElementById('empAvatar').innerHTML = `<img src="${employee.image}" alt="Employee Avatar" style="width: 44px; height: 44px; border-radius: 50%;">`;
-                    }
+            const days = Math.max(1, Math.round(
+                (new Date(end) - new Date(start)) / 86400000) + 1);
+
+            try {
+                await window.electronAPI.applyLeave({
+                    empId: empId(),
+                    type: document.getElementById('leaveType').value,
+                    startDate: start,
+                    endDate: end,
+                    days,
+                    reason: document.getElementById('leaveReason').value,
+                    appliedDate: new Date().toISOString().split('T')[0]
                 });
-                errEl.classList.remove('show');
-                document.getElementById('loginPage').style.display = 'none';
-                document.getElementById('appContainer').classList.add('active');
-                showToast('✅ تم تسجيل الدخول بنجاح', 'success');
+                showToast('✅ تم إرسال طلب الإجازة للمراجعة', 'success');
+                e.target.reset();
+                await loadLeaves();
+            } catch (err) {
+                console.error(err);
+                showToast('❌ تعذر إرسال الطلب: ' + (err.message || ''), 'error');
             }
-        } else {
-            errEl.textContent = '❌ ' + result.message;
-            errEl.classList.add('show');
         }
-    } catch (error) {
-        console.error('Login Error:', error);
-        errEl.textContent = '❌ خطأ في الاتصال بالخادم الداخلي';
-        errEl.classList.add('show');
-    }
-}
+
+        // ==================== الطلبات ====================
+        async function loadRequests() {
+            const tbody = document.querySelector('#requestsTable tbody');
+            tbody.innerHTML = '';
+            let rows = [];
+            try { rows = (await window.electronAPI.getMyRequests(empId())) || []; } catch (e) { console.error(e); }
+
+            document.getElementById('statRequests').textContent = rows.length;
+            document.getElementById('requestsEmpty').style.display = rows.length ? 'none' : 'block';
+
+            rows.forEach(r => {
+                const badge = r.status === 'معتمد' || r.status === 'مقبول' ? 'success'
+                    : r.status === 'مرفوض' ? 'danger' : 'warning';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${r.type}</td>
+                    <td>${r.details}</td>
+                    <td>${r.date}</td>
+                    <td><span class="badge ${badge}">${r.status}</span></td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function submitRequest(e) {
+            e.preventDefault();
+            try {
+                await window.electronAPI.createRequest({
+                    empId: empId(),
+                    type: document.getElementById('reqType').value,
+                    details: document.getElementById('reqDetails').value,
+                    date: new Date().toISOString().split('T')[0]
+                });
+                showToast('✅ تم إرسال طلبك بنجاح', 'success');
+                e.target.reset();
+                await loadRequests();
+            } catch (err) {
+                console.error(err);
+                showToast('❌ تعذر إرسال الطلب', 'error');
+            }
+        }
+
+        // ==================== التقييم ====================
+        async function loadPerformance() {
+            const tbody = document.querySelector('#perfTable tbody');
+            tbody.innerHTML = '';
+            let rows = [];
+            try { rows = (await window.electronAPI.getMyPerformances(empId())) || []; } catch (e) { console.error(e); }
+
+            document.getElementById('perfEmpty').style.display = rows.length ? 'none' : 'block';
+
+            rows.forEach(r => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${r.quarter}</td>
+                    <td><strong>${r.score}/100</strong></td>
+                    <td><span class="badge info">${r.rating}</span></td>
+                    <td>${r.reviewer}</td>
+                    <td>${r.date}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ==================== أدوات ====================
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast show ' + (type || 'success');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        // استعادة الجلسة بعد إعادة تحميل الصفحة
+        (function restoreSession() {
+            const token = sessionStorage.getItem('hrms_portal_token');
+            const userRaw = sessionStorage.getItem('current_user');
+            if (token && userRaw) {
+                try {
+                    currentEmployee = JSON.parse(userRaw);
+                    document.getElementById('loginPage').style.display = 'none';
+                    document.getElementById('appContainer').classList.add('active');
+                    loadPortalData();
+                } catch { /* جلسة تالفة — تجاهل */ }
+            }
+        })();
     </script>
 </body>
 </html>

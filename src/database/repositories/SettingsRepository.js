@@ -1,0 +1,36 @@
+// src/database/repositories/SettingsRepository.js
+// إعدادات على هيئة مفتاح/قيمة (Key-Value) داخل جدول Setting
+const prisma = require('../client');
+
+const DEFAULTS = {
+  companyName: 'شركة التقنية المتقدمة',
+  email: 'hr@company.com',
+  socialInsurance: '11',
+  taxRate: '5',
+  workHours: '8',
+  workDays: '5',
+  zkteco: 'مفعل',
+  subscriptionTier: 'starter'
+};
+
+class SettingsRepository {
+  async getAll() {
+    const rows = await prisma.setting.findMany();
+    const result = { ...DEFAULTS };
+    for (const row of rows) result[row.key] = row.value;
+    return result;
+  }
+
+  async save(settings) {
+    for (const [key, value] of Object.entries(settings)) {
+      await prisma.setting.upsert({
+        where: { key },
+        update: { value: String(value) },
+        create: { key, value: String(value) }
+      });
+    }
+    return await this.getAll();
+  }
+}
+
+module.exports = new SettingsRepository();

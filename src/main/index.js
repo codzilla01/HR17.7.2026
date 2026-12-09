@@ -1,32 +1,74 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
-const { setupAuthHandlers } = require('../ipc/authIpcHandlers'); // إضافة المُعالج
+const fs = require('fs');
 
-function createWindow() {
-  const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 900,
-    minHeight: 600,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
-    }
-  });
+// ---------- قنوات IPC (جميع الوحدات) ----------
+const { setupAuthHandlers } = require('../ipc/authIpcHandlers');
+const { setupEmployeeHandlers } = require('../ipc/employeeIpcHandlers');
+const { setupAttendanceHandlers } = require('../ipc/attendanceIpcHandlers');
+const { setupLeaveHandlers } = require('../ipc/leaveIpcHandlers');
+const { setupPerformanceHandlers } = require('../ipc/performanceIpcHandlers');
+const { setupRequestHandlers } = require('../ipc/requestIpcHandlers');
+const { setupNotificationHandlers } = require('../ipc/notificationIpcHandlers');
+const { setupSettingsHandlers } = require('../ipc/settingsIpcHandlers');
+const { setupTrainingHandlers } = require('../ipc/trainingIpcHandlers');
+const { setupAssetHandlers } = require('../ipc/assetIpcHandlers');
+const { setupDataHandlers } = require('../ipc/dataIpcHandlers');
+const { setupReportHandlers } = require('../ipc/reportIpcHandlers');
+const { setupAIHandlers } = require('../ipc/aiIpcHandlers');
+const { buildAppMenu } = require('./menu');
 
-  win.loadFile(path.join(__dirname, '../../index.html'));
-  win.maximize();
+// تهيئة جميع قنوات IPC مرة واحدة
+function setupAllIpcHandlers() {
+    setupAuthHandlers();
+    setupEmployeeHandlers();
+    setupAttendanceHandlers();
+    setupLeaveHandlers();
+    setupPerformanceHandlers();
+    setupRequestHandlers();
+    setupNotificationHandlers();
+    setupSettingsHandlers();
+    setupTrainingHandlers();
+    setupAssetHandlers();
+    setupDataHandlers();
+    setupReportHandlers();
+    setupAIHandlers();
 }
 
-app.whenReady().then(() => {
-  setupAuthHandlers(); // تهيئة قنوات المصادقة عند بدء التطبيق
-  createWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+function createWindow() {
+    const win = new BrowserWindow({
+        width: 1280,
+        height: 800,
+        minWidth: 900,
+        minHeight: 600,
+        backgroundColor: '#0f172a',
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            preload: path.join(__dirname, '../../preload.js') // preload الجذري الشامل
+        }
+    });
+
+    win.loadFile(path.join(__dirname, '../../index.html'));
+    win.maximize();
+    return win;
+}
+
+app.whenReady().then(async () => {
+    setupAllIpcHandlers();   // تهيئة قنوات جميع الوحدات عند بدء التطبيق
+    buildAppMenu();          // قائمة التطبيق (تصدير/استيراد/نسخ احتياطي)
+
+    // مجلد التصديرات
+    const exportDir = path.join(process.cwd(), 'exports');
+    if (!fs.existsSync(exportDir)) fs.mkdirSync(exportDir, { recursive: true });
+
+    createWindow();
+
+    app.on('activate', () => {
+        if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+    if (process.platform !== 'darwin') app.quit();
 });

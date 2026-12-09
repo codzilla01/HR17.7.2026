@@ -23,7 +23,8 @@ model Employee {
   leaveBalance Int           @default(30)
   usedLeaves   Int           @default(0)
   status       String        @default("نشط")
-  
+  passwordHash String?
+
   // العلاقات (Relations)
   attendances  Attendance[]
   leaves       Leave[]
@@ -59,16 +60,16 @@ model Leave {
 }
 
 model Performance {
-  id           Int      @id @default(autoincrement())
-  employee     Employee @relation(fields: [empId], references: [id])
-  empId        Int
-  quarter      String
-  score        Int
-  rating       String
-  reviewer     String
-  strengths    String?
-  improvements String?
-  date         String
+  id            Int      @id @default(autoincrement())
+  employee      Employee @relation(fields: [empId], references: [id])
+  empId         Int
+  quarter       String
+  score         Int
+  rating        String
+  reviewer      String
+  strengths     String?
+  improvements  String?
+  date          String
 }
 
 model Request {
@@ -83,4 +84,42 @@ model Request {
   source      String
   processedBy String?
   processedAt String?
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  message   String
+  type      String   @default("info")
+  read      Boolean  @default(false)
+  createdAt String
+}
+
+model Training {
+  id          Int     @id @default(autoincrement())
+  title       String
+  provider    String
+  startDate   String
+  endDate     String
+  enrolled    String  @default("[]") // مصفوفة JSON لأرقام الموظفين المسجلين
+  maxCapacity Int     @default(20)
+  cost        Float   @default(0)
+  status      String  @default("مفتوح")
+}
+
+model Asset {
+  id            Int     @id @default(autoincrement())
+  name          String
+  serialNumber  String  @unique
+  assignedTo    Int?
+  assignedName  String  @default("-")
+  category      String
+  purchaseDate  String
+  value         Float   @default(0)
+  status        String  @default("متاح")
+}
+
+model Setting {
+  id     Int    @id @default(autoincrement())
+  key    String @unique
+  value  String
 }
