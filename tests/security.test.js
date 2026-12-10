@@ -14,6 +14,31 @@ describe('JwtHelper', () => {
         expect(payload.role).toBe('employee');
     });
 
+    test('سر التوكن يُولَّد تلقائياً أول تشغيل ويُحفظ في .env (متغيرات بيئة)', () => {
+        const fs = require('fs');
+        const { resolveEnvPath } = require('../src/config/env');
+
+        // 1) المتغير موجود في process.env بعد أول استخدام
+        expect(process.env.HRMS_JWT_SECRET).toBeTruthy();
+        expect(process.env.HRMS_JWT_SECRET.length).toBeGreaterThanOrEqual(32);
+
+        // 2) الملف مكتوب في القرص بصيغة KEY=VALUE
+        const envPath = resolveEnvPath();
+        expect(fs.existsSync(envPath)).toBe(true);
+        const content = fs.readFileSync(envPath, 'utf8');
+        expect(content).toMatch(/HRMS_JWT_SECRET=[0-9a-f]{64,}/);
+
+        // 3) الملف غير مُصرَّح للآخرين (600)
+        const mode = fs.statSync(envPath).mode & 0o777;
+        expect(mode).toBe(0o600);
+
+        // 4) السر المستخدم في التوكنات هو نفسه المحفوظ
+        const jwt = require('jsonwebtoken');
+        const token = JwtHelper.generateToken({ id: 99 });
+        const decoded = jwt.verify(token, process.env.HRMS_JWT_SECRET);
+        expect(decoded.id).toBe(99);
+    });
+
     test('يرفض التوكن التالف', () => {
         expect(JwtHelper.verifyToken('token.tampered.value')).toBeNull();
         expect(JwtHelper.verifyToken('')).toBeNull();

@@ -309,8 +309,45 @@
 
     <div class="toast" id="toast"></div>
 
+    <!-- FORCED CREDENTIALS CHANGE (أول تسجيل دخول — إلزامي) -->
+    <div id="forcedCredsOverlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.65); z-index:500; align-items:center; justify-content:center; padding:16px; overflow:auto;">
+        <div class="login-card" style="max-width:470px; width:100%; margin:auto;">
+            <div class="login-logo" style="margin-bottom:16px;">
+                <div class="icon" style="width:52px;height:52px;font-size:24px;">🔐</div>
+                <h2 style="font-size:18px;">تغيير إجباري لبيانات الدخول</h2>
+            </div>
+            <div style="background:#fef3c7;border:1px solid #fcd34d;padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px; text-align:right;">
+                ⚠️ هذه أول محاولة دخول — يجب تغيير <strong>اسم المستخدم وكلمة المرور</strong> قبل المتابعة.
+                <br>سياسة الأمان: <strong>8 أحرف على الأقل + حرف + رقم</strong>.
+            </div>
+            <form onsubmit="submitForcedCredsPortal(event)">
+                <div class="form-group">
+                    <label>كلمة المرور الحالية *</label>
+                    <input type="password" id="fcCurrent" required autocomplete="current-password">
+                </div>
+                <div class="form-group">
+                    <label>اسم المستخدم الجديد *</label>
+                    <input id="fcUsername" required minlength="3" maxlength="32" placeholder="مثال: ahmed.m" autocomplete="username">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>كلمة المرور الجديدة *</label>
+                        <input type="password" id="fcPassword" required minlength="8" autocomplete="new-password">
+                    </div>
+                    <div class="form-group">
+                        <label>تأكيد كلمة المرور *</label>
+                        <input type="password" id="fcConfirm" required minlength="8" autocomplete="new-password">
+                    </div>
+                </div>
+                <div id="fcError" style="color:var(--danger);font-size:13px;display:none;margin-bottom:8px;"></div>
+                <button type="submit" class="btn-primary">✅ حفظ والمتابعة</button>
+            </form>
+        </div>
+    </div>
+
     <script>
         let currentEmployee = null;
+        let pendingPortalCreds = null;
 
         // ==================== التبويبات ====================
         function switchTab(name) {
@@ -348,6 +385,14 @@
                 currentEmployee = result.user;
 
                 errEl.classList.remove('show');
+
+                // 🔐 أول تسجيل دخول: التغيير إجباري قبل الدخول
+                if (result.mustChangeCredentials) {
+                    pendingPortalCreds = result.token;
+                    document.getElementById('forcedCredsOverlay').style.display = 'flex';
+                    return;
+                }
+
                 document.getElementById('loginPage').style.display = 'none';
                 document.getElementById('appContainer').classList.add('active');
 
@@ -357,6 +402,47 @@
                 console.error('Login Error:', error);
                 errEl.textContent = '❌ خطأ في الاتصال بالخادم الداخلي';
                 errEl.classList.add('show');
+            }
+        }
+
+        // ==================== التغيير الإجباري (أول دخول) ====================
+        async function submitForcedCredsPortal(e) {
+            e.preventDefault();
+            const current = document.getElementById('fcCurrent').value;
+            const username = document.getElementById('fcUsername').value.trim();
+            const password = document.getElementById('fcPassword').value;
+            const confirmPass = document.getElementById('fcConfirm').value;
+            const errEl = document.getElementById('fcError');
+            const fail = (m) => { errEl.textContent = '❌ ' + m; errEl.style.display = 'block'; };
+            errEl.style.display = 'none';
+
+            if (password !== confirmPass) return fail('كلمتا المرور غير متطابقتين');
+            if (!pendingPortalCreds) return fail('الجلسة غير صالحة — سجّل الدخول مجدداً');
+
+            try {
+                const res = await window.electronAPI.auth.changeCredentials({
+                    token: pendingPortalCreds,
+                    currentPassword: current,
+                    newUsername: username,
+                    newPassword: password
+                });
+                if (!res.success) return fail(res.message || 'تعذر تغيير البيانات');
+
+                // تحديث الجلسة بالتوكن والبيانات الجديدة
+                sessionStorage.setItem('hrms_portal_token', res.token);
+                sessionStorage.setItem('current_user', JSON.stringify(res.user));
+                currentEmployee = res.user;
+                pendingPortalCreds = null;
+
+                document.getElementById('forcedCredsOverlay').style.display = 'none';
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('appContainer').classList.add('active');
+
+                await loadPortalData();
+                showToast('✅ تم تحديث بيانات الدخول بنجاح', 'success');
+            } catch (err) {
+                console.error('changeCredentials Error:', err);
+                return fail('خطأ في الاتصال بالخادم الداخلي');
             }
         }
 

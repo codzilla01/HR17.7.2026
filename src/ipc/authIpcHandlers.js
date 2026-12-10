@@ -46,6 +46,11 @@ function setupAuthHandlers() {
     ipcMain.handle('auth:check-permission', async (event, token, action) => {
         return await AuthService.checkPermission(token, action);
     });
+
+    // تغيير إجباري/طوعي لاسم المستخدم وكلمة المرور (أول تسجيل دخول)
+    ipcMain.handle('auth:changeCredentials', async (event, payload) => {
+        return await AuthService.changeCredentials(payload || {});
+    });
 }
 
 module.exports = { setupAuthHandlers };

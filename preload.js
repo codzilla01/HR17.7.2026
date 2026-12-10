@@ -10,7 +10,8 @@ const api = {
         getProfile: (token) => ipcRenderer.invoke('user:get-profile', token),
         checkPermission: (action, token) => ipcRenderer.invoke('auth:check-permission', token || null, action),
         authenticateEmployee: (code, password) => ipcRenderer.invoke('authenticateEmployee', code, password),
-        authenticateAdmin: (username, password) => ipcRenderer.invoke('authenticateAdmin', username, password)
+        authenticateAdmin: (username, password) => ipcRenderer.invoke('authenticateAdmin', username, password),
+        changeCredentials: (payload) => ipcRenderer.invoke('auth:changeCredentials', payload)
     },
     authenticateEmployee: (code, password) => ipcRenderer.invoke('authenticateEmployee', code, password),
     authenticateAdmin: (username, password) => ipcRenderer.invoke('authenticateAdmin', username, password),
@@ -19,6 +20,7 @@ const api = {
     getEmployeeData: (token) => ipcRenderer.invoke('auth:getEmployeeData', token),
     checkPermission: (action, token) => ipcRenderer.invoke('auth:check-permission', token || null, action),
     logout: (token) => ipcRenderer.send('auth:logout', token),
+    changeCredentials: (payload) => ipcRenderer.invoke('auth:changeCredentials', payload),
 
     // -------------------- الموظفين --------------------
     getEmployees: () => ipcRenderer.invoke('getEmployees'),

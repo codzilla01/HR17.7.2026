@@ -10,20 +10,22 @@ generator client {
 }
 
 model Employee {
-  id           Int           @id @default(autoincrement())
-  code         String        @unique
-  name         String
-  dept         String
-  position     String
-  joinDate     String
-  phone        String?
-  email        String?
-  baseSalary   Float
-  allowances   Float         @default(0)
-  leaveBalance Int           @default(30)
-  usedLeaves   Int           @default(0)
-  status       String        @default("نشط")
-  passwordHash String?
+  id                   Int      @id @default(autoincrement())
+  code                 String   @unique
+  username             String?  @unique
+  name                 String
+  dept                 String
+  position             String
+  joinDate             String
+  phone                String?
+  email                String?
+  baseSalary           Float
+  allowances           Float    @default(0)
+  leaveBalance         Int      @default(30)
+  usedLeaves           Int      @default(0)
+  status               String   @default("نشط")
+  passwordHash         String?
+  mustChangeCredentials Boolean  @default(true) // إجبارية تغيير بيانات الدخول أول مرة
 
   // العلاقات (Relations)
   attendances  Attendance[]

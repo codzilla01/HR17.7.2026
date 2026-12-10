@@ -12,6 +12,8 @@ class EmployeeService {
     async addEmployee(data) {
         return await EmployeeRepo.create({
             code: data.code,
+            // الموظف الجديد: اسم مستخدم افتراضي = الكود + مُلزم بتغيير بيانات الدخول أول مرة
+            username: data.username || data.code,
             name: data.name,
             dept: data.dept,
             position: data.position,
@@ -22,7 +24,8 @@ class EmployeeService {
             allowances: Number(data.allowances) || 0,
             leaveBalance: data.leaveBalance !== undefined ? Number(data.leaveBalance) : 30,
             usedLeaves: Number(data.usedLeaves) || 0,
-            status: data.status || 'نشط'
+            status: data.status || 'نشط',
+            mustChangeCredentials: data.mustChangeCredentials !== undefined ? data.mustChangeCredentials : true
         });
     }
 
