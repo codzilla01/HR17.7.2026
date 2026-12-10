@@ -134,6 +134,19 @@ const assetsApi = {
     deleteAsset: (id) => ipcRenderer.invoke('assets:deleteAsset', id),
 };
 
+// -------------------- الاشتراكات والتفعيل (للمسؤول) --------------------
+const subscriptionsApi = {
+    getState: () => ipcRenderer.invoke('subscriptions:getState'),
+    savePlans: (plans) => ipcRenderer.invoke('subscriptions:savePlans', plans),
+    createLicense: (data) => ipcRenderer.invoke('subscriptions:createLicense', data),
+    setStatus: (id, status) => ipcRenderer.invoke('subscriptions:setStatus', id, status),
+    activate: (key, device, ip) => ipcRenderer.invoke('subscriptions:activate', key, device, ip),
+    extend: (id, days) => ipcRenderer.invoke('subscriptions:extend', id, days),
+    deleteLicense: (id) => ipcRenderer.invoke('subscriptions:delete', id),
+    log: (logEvent) => ipcRenderer.invoke('subscriptions:log', logEvent),
+    generateKey: () => ipcRenderer.invoke('subscriptions:generateKey'),
+};
+
 // -------------------- بوابة الموظف (Self-Service) --------------------
 const portalApi = {
     getMyAttendance: (empId) => ipcRenderer.invoke('attendance:getEmployeeAttendance', empId),
@@ -156,6 +169,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ...settingsApi,
     ...trainingsApi,
     ...assetsApi,
+    // مساحة الاشتراكات المتداخلة (تستخدمها لوحة تحكم المسؤول في index.html)
+    subscriptions: subscriptionsApi,
     ...portalApi
 });
 
@@ -175,3 +190,4 @@ const aiApi = {
 
 contextBridge.exposeInMainWorld('aiAPI', aiApi);
 contextBridge.exposeInMainWorld('portalAPI', portalApi);
+contextBridge.exposeInMainWorld('subscriptionsAPI', subscriptionsApi);

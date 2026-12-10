@@ -123,3 +123,31 @@ model Setting {
   key    String @unique
   value  String
 }
+
+model License {
+  id             Int      @id @default(autoincrement())
+  key            String   @unique
+  company        String
+  email          String?
+  plan           String   @default("starter")
+  status         String   @default("pending") // pending | active | suspended | revoked
+  issuedAt       String
+  expiresAt      String
+  maxEmployees   Int      @default(50)
+  maxDevices     Int      @default(3)
+  devicesUsed    Int      @default(0)
+  lastActivation String?
+  note           String?
+}
+
+model ActivationLog {
+  id         Int    @id @default(autoincrement())
+  licenseId  Int?
+  licenseKey String
+  company    String
+  action     String // create | activate | suspend | resume | revoke | extend | delete | login | failed
+  device     String?
+  ip         String?
+  result     String   @default("success") // success | failed
+  createdAt  String
+}
