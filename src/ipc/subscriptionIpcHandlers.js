@@ -20,5 +20,15 @@ function setupSubscriptionHandlers() {
 
     // توليد مفتاح (معاينة قبل الإنشاء)
     ipcMain.handle('subscriptions:generateKey', async () => SubscriptionService.previewKey());
+
+    // ---------- التحقق عن بُعد (خادم التراخيص) ----------
+    ipcMain.handle('subscriptions:activateRemote', async (event, licenseKey, serverUrl) =>
+        await SubscriptionService.activateRemote(licenseKey, serverUrl));
+
+    ipcMain.handle('subscriptions:verifyRemote', async () =>
+        await SubscriptionService.verifyRemoteGate());
+
+    ipcMain.handle('subscriptions:remoteState', async () =>
+        await SubscriptionService.getRemoteState());
 }
 module.exports = { setupSubscriptionHandlers };

@@ -1,0 +1,16 @@
+{
+  "name": "hrms-license-server",
+  "version": "1.0.0",
+  "description": "خادم التحقق من تراخيص HRMS Pro عن بُعد (تفعيل مرتبط بالجهاز + توثيق مُوقَّع ECDSA)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "genkeys": "node genkeys.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "sql.js": "^1.11.0"
+  },
+  "license": "UNLICENSED"
+}

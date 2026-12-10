@@ -2682,12 +2682,97 @@
         }
 
         function openLicenseServer() {
+            const withApi = window.electronAPI && window.electronAPI.subscriptions;
             const tier = document.getElementById('settingSubscriptionTier')?.value || settings.subscriptionTier || 'starter';
-            const company = document.getElementById('settingCompany')?.value || settings.companyName || '';
-            const email = document.getElementById('settingEmail')?.value || settings.email || '';
-            const url = `https://hrms-license-server.vercel.app/?plan=${encodeURIComponent(tier)}&company=${encodeURIComponent(company)}&email=${encodeURIComponent(email)}`;
-            window.open(url, '_blank', 'noopener,noreferrer');
-            showToast('🌐 تم فتح بوابة الاشتراك وتفعيل التراخيص', 'success');
+
+            // جلب الحالة الحالية إن وُجد خادم
+            const render = (remote) => {
+                const r = remote || {};
+                const proofInfo = r.payload
+                    ? `<div style="color:#16a34a;">✅ توثيق مُوقَّع صالح — جهاز: <code>${(r.pcId || '').slice(0, 12)}…</code> — ينتهي: <strong>${r.payload.e ? new Date(r.payload.e).toLocaleDateString('ar-EG') : 'بدون انتهاء'}</strong></div>`
+                    : `<div style="color:#d97706;">⚠️ لا يوجد تفعيل عن بُعد على هذا الجهاز بعد</div>`;
+                document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header">
+                <h3>🛡️ بوابة التراخيص — التحقق عن بُعد</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="background:#eff6ff;border:1px solid #bfdbfe;padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px;">
+                    🔐 التفعيل مرتبط بهذا الجهاز، والتوثيق مُوقَّع رقمياً (ECDSA) من خادم التراخيص.
+                    يعمل التطبيق دون إنترنت لمدة <strong>${'7'} أيام</strong> ثم يتطلب اتصالاً واحداً للتحقق.
+                </div>
+                <div class="form-group">
+                    <label>🌐 عنوان خادم التراخيص (HTTPS)</label>
+                    <input id="licServerUrl" dir="ltr" placeholder="https://licenses.yourcompany.com" value="${(r.serverUrl || '').replace(/"/g, '&quot;')}">
+                </div>
+                <div class="form-group">
+                    <label>🔑 مفتاح الترخيص</label>
+                    <input id="licKeyInput" dir="ltr" placeholder="HRMS-XXXX-XXXX-XXXX-XXXX" value="${(r.licenseKey || '').replace(/"/g, '&quot;')}">
+                </div>
+                <div id="licStatus" style="background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px;">
+                    ${proofInfo}
+                </div>
+                <div id="licError" style="color:var(--danger);font-size:13px;display:none;margin-bottom:10px;"></div>
+                <div class="form-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary" onclick="doRemoteActivate()">🚀 تفعيل على هذا الجهاز</button>
+                    <button type="button" class="btn btn-secondary" onclick="doRemoteVerify()">🔄 التحقق الآن</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">إغلاق</button>
+                </div>
+                <div style="margin-top:12px;font-size:12px;color:var(--gray-500);">
+                    💡 معرّف هذا الجهاز (pcId): <code>${(r.pcId || '—')}</code>
+                </div>
+            </div>`;
+                document.getElementById('modalOverlay').classList.add('active');
+            };
+
+            if (withApi && withApi.remoteState) {
+                withApi.remoteState().then(render).catch(() => render({}));
+            } else {
+                render({ pcId: 'غير متاح خارج التطبيق' });
+            }
+        }
+
+        async function doRemoteActivate() {
+            const errEl = document.getElementById('licError');
+            errEl.style.display = 'none';
+            const url = document.getElementById('licServerUrl').value.trim();
+            const key = document.getElementById('licKeyInput').value.trim();
+            if (!window.electronAPI?.subscriptions?.activateRemote) {
+                errEl.textContent = '❌ التفعيل عن بُعد يعمل داخل تطبيق سطح المكتب فقط'; errEl.style.display = 'block'; return;
+            }
+            if (!url || !key) {
+                errEl.textContent = '❌ أدخل عنوان الخادم ومفتاح الترخيص'; errEl.style.display = 'block'; return;
+            }
+            try {
+                const res = await window.electronAPI.subscriptions.activateRemote(key, url);
+                if (res.success) {
+                    showToast('✅ ' + res.message, 'success');
+                    openLicenseServer(); // تحديث الحالة
+                } else {
+                    errEl.textContent = '❌ ' + (res.message || 'فشل التفعيل'); errEl.style.display = 'block';
+                }
+            } catch (e) {
+                errEl.textContent = '❌ خطأ في الاتصال'; errEl.style.display = 'block';
+            }
+        }
+
+        async function doRemoteVerify() {
+            const errEl = document.getElementById('licError');
+            errEl.style.display = 'none';
+            if (!window.electronAPI?.subscriptions?.verifyRemote) {
+                errEl.textContent = '❌ الميزة تعمل داخل التطبيق فقط'; errEl.style.display = 'block'; return;
+            }
+            try {
+                const res = await window.electronAPI.subscriptions.verifyRemote();
+                if (res.valid) {
+                    showToast('✅ ' + (res.message || 'الترخيص صالح') + (res.online ? ' (تم التحقق عبر الإنترنت)' : ''), 'success');
+                } else {
+                    showToast('⚠️ ' + (res.message || 'الترخيص غير صالح'), 'error');
+                }
+                openLicenseServer(); // تحديث الحالة
+            } catch (e) {
+                errEl.textContent = '❌ خطأ في الاتصال بالخادم'; errEl.style.display = 'block';
+            }
         }
 
         function loadSettingsForm() {
