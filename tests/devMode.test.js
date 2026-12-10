@@ -1,0 +1,155 @@
+// اختبارات وضع المطور: لوحة الاشتراكات والتفعيل للمطور فقط (واجهة + خلفية)
+jest.mock('electron', () => {
+    const channels = new Map();
+    const handlers = new Map();
+    const register = (channel, fn) => {
+        channels.set(channel, (channels.get(channel) || 0) + 1);
+        if (typeof fn === 'function') handlers.set(channel, fn);
+    };
+    return {
+        __channels: channels,
+        __handlers: handlers,
+        ipcMain: { handle: jest.fn(register), on: jest.fn(register) },
+        contextBridge: { exposeInMainWorld: jest.fn() },
+        ipcRenderer: { invoke: jest.fn(async () => ({})), send: jest.fn(), on: jest.fn() },
+        app: {
+            getPath: jest.fn(() => require('os').tmpdir()),
+            getVersion: jest.fn(() => '7.0.0'),
+            whenReady: jest.fn(() => ({ then: jest.fn() })),
+            on: jest.fn()
+        },
+        BrowserWindow: jest.fn(),
+        dialog: { showMessageBox: jest.fn() },
+        Menu: { buildFromTemplate: jest.fn(), setApplicationMenu: jest.fn() }
+    };
+});
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hrms-devmode-'));
+process.env.HRMS_DB_PATH = path.join(tmpDir, 'devmode.db');
+
+const H = require('electron').__handlers;
+const { setupSubscriptionHandlers, DEV_ONLY_MSG } = require('../src/ipc/subscriptionIpcHandlers');
+const { setupSettingsHandlers, DEV_ONLY_SETTINGS } = require('../src/ipc/settingsIpcHandlers');
+const { isDevMode } = require('../src/config/env');
+const prisma = require('../src/database/client');
+const SettingsRepo = require('../src/database/repositories/SettingsRepository');
+
+beforeAll(async () => {
+    setupSubscriptionHandlers();
+    setupSettingsHandlers();
+    await prisma.$initialize();
+});
+
+afterEach(() => {
+    delete process.env.HRMS_DEV_MODE;
+});
+
+afterAll(async () => {
+    await prisma.$disconnect();
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
+});
+
+describe('isDevMode', () => {
+    test('معطّل افتراضياً (نسخة العميل)', () => {
+        expect(isDevMode()).toBe(false);
+    });
+
+    test('يُفعَّل بـ HRMS_DEV_MODE=1 فقط', () => {
+        process.env.HRMS_DEV_MODE = '1';
+        expect(isDevMode()).toBe(true);
+        process.env.HRMS_DEV_MODE = '0';
+        expect(isDevMode()).toBe(false);
+        process.env.HRMS_DEV_MODE = 'true';
+        expect(isDevMode()).toBe(false); // صارم: القيمة '1' حرفياً
+    });
+
+    test('قناة app:devState تعكس الحالة', async () => {
+        const devState = H.get('app:devState');
+        expect(await devState()).toEqual({ devMode: false });
+        process.env.HRMS_DEV_MODE = '1';
+        expect(await devState()).toEqual({ devMode: true });
+    });
+});
+
+describe('قنوات الإدارة مغلقة في نسخ العملاء (حماية الخلفية)', () => {
+    const mgmtChannels = [
+        'subscriptions:getState', 'subscriptions:savePlans', 'subscriptions:createLicense',
+        'subscriptions:setStatus', 'subscriptions:activate', 'subscriptions:extend',
+        'subscriptions:delete', 'subscriptions:log', 'subscriptions:generateKey'
+    ];
+
+    test('كل قنوات الإدارة تُرجع خطأ وضع المطور دون أي عمل', async () => {
+        for (const ch of mgmtChannels) {
+            const fn = H.get(ch);
+            expect(typeof fn).toBe('function');
+            const res = await fn(null, { any: 'payload' });
+            expect(res).toEqual({ success: false, devOnly: true, message: DEV_ONLY_MSG });
+        }
+    });
+
+    test('إنشاء ترخيص من DevTools في نسخة العميل مستحيل عبر القناة', async () => {
+        const res = await H.get('subscriptions:createLicense')(null, {
+            licenseKey: 'HRMS-HACK-0001-AAAA-BBBB', plan: 'enterprise', days: 9999, seats: 999
+        });
+        expect(res.devOnly).toBe(true);
+        expect(res.key).toBeUndefined();
+    });
+
+    test('قنوات التحقق عن بُعد متاحة للعميل (الخادم يتحكم)', async () => {
+        const res = await H.get('subscriptions:remoteState')();
+        expect(res.devOnly).toBeUndefined();
+        expect(res).toHaveProperty('hasProof');
+
+        const activate = await H.get('subscriptions:activateRemote')(null, 'HRMS-XXXX-XXXX-XXXX-XXXX', '');
+        expect(activate.devOnly).toBeUndefined();
+        expect(activate.success).toBe(false);
+        expect(activate.message).toContain('خادم التراخيص'); // رسالة الخدمة وليس رسالة المطور
+    });
+});
+
+describe('وضع المطور يفتح الإدارة', () => {
+    test('بـ HRMS_DEV_MODE=1 تعمل قنوات الإدارة فعلياً', async () => {
+        process.env.HRMS_DEV_MODE = '1';
+
+        const created = await H.get('subscriptions:createLicense')(null, {
+            plan: 'professional', days: 30, seats: 1, email: 'dev@local'
+        });
+        expect(created.devOnly).toBeUndefined();
+        expect(created.key).toBeTruthy(); // كائن الترخيص مباشرة (الحقل key)
+
+        const state = await H.get('subscriptions:getState')();
+        expect(state.devOnly).toBeUndefined();
+        expect(state).toHaveProperty('plans');
+        expect(state).toHaveProperty('stats');
+    });
+});
+
+describe('حماية حقول الاشتراكات في الإعدادات', () => {
+    test('نسخة العميل لا تستطيع تعديل فئة الاشتراك أو الترخيص عبر saveSettings', async () => {
+        // محاولة خبيثة من العميل: رفع الباقة إلى enterprise + حقن ترخيص
+        const res = await H.get('settings:saveSettings')(null, {
+            companyName: 'شركة العميل',
+            subscriptionTier: 'enterprise',
+            licenseProof: 'forged.proof.value',
+            licenseKey: 'HRMS-FAKE-0001-AAAA-BBBB'
+        });
+        expect(res).toBeTruthy();
+
+        const saved = await SettingsRepo.getAll();
+        expect(saved.companyName).toBe('شركة العميل');   // الحقول العادية تُحفظ
+        expect(saved.subscriptionTier).toBe('starter');  // ❌ الباقة لم تتغير
+        expect(saved.licenseProof).toBe('');             // ❌ لم يُحقن تزوير
+        expect(saved.licenseKey).toBe('');               // ❌ لم يُحقن مفتاح
+    });
+
+    test('وضع المطور يستطيع الحفظ الكامل', async () => {
+        process.env.HRMS_DEV_MODE = '1';
+        await H.get('saveSettings')(null, { subscriptionTier: 'pro' });
+        const saved = await SettingsRepo.getAll();
+        expect(saved.subscriptionTier).toBe('pro');
+    });
+});
