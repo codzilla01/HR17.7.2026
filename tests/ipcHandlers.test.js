@@ -83,7 +83,7 @@ describe('تسجيل قنوات IPC', () => {
             'getPerformances', 'addPerformance', 'deletePerformance',
             'getRequests', 'addRequest', 'updateRequestStatus', 'deleteRequest',
             'getNotifications', 'addNotification', 'markNotificationRead',
-            'getSettings', 'saveSettings',
+            'getSettings', 'saveSettings', 'app:devState',
             'getTrainings', 'saveTraining', 'deleteTraining',
             'getAssets', 'saveAsset', 'deleteAsset',
             'save-data', 'load-data',
@@ -135,6 +135,7 @@ describe('preload.js', () => {
         expect(typeof api.checkPermission).toBe('function');
         expect(typeof api.auth.changeCredentials).toBe('function');
         expect(typeof api.changeCredentials).toBe('function');
+        expect(typeof api.getDevState).toBe('function');
         // الموظفون / الحضور / الإجازات
         expect(typeof api.getEmployees).toBe('function');
         expect(typeof api.getAttendance).toBe('function');

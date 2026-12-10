@@ -1127,7 +1127,7 @@
                         </select>
                     </div>
                     <div class="form-group" style="display:flex;align-items:flex-end;gap:8px;">
-                        <button type="button" class="btn btn-primary btn-sm" onclick="openLicenseServer()" style="height:42px;">🚀 تفعيل / ترقية عبر بوابة الاشتراك</button>
+                        <button type="button" id="btnLicenseGate" class="btn btn-primary btn-sm" onclick="openLicenseServer()" style="height:42px;">🚀 تفعيل / ترقية عبر بوابة الاشتراك</button>
                     </div>
                 </div>
                 <div id="subscriptionTierInfo" style="background:var(--bg-active);padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;font-size:13px;border-right:4px solid var(--primary-blue);"></div>
@@ -1302,7 +1302,55 @@
         let pendingCredsToken = null;
         let forcedCredsOpen = false;
 
-        function enterAdminApp() {
+        // ---------- وضع المطور: إظهار/إخفاء اللوحات الحساسة (الاشتراكات والتراخيص) ----------
+        async function applyDevMode() {
+            let dev = false;
+            try {
+                if (window.electronAPI && window.electronAPI.getDevState) {
+                    const s = await window.electronAPI.getDevState();
+                    dev = !!(s && s.devMode);
+                }
+            } catch { /* غير متاح — افتراضياً ليس مطور */ }
+            window.__devMode = dev;
+
+            // العنصر الجانبي: 💳 الاشتراكات والتفعيل
+            const nav = document.querySelector('[data-page="subscriptions"]');
+            if (nav) {
+                const hideTarget = nav.closest('li') || nav; // عنصر الرابط نفسه (لا يوجد li في القائمة)
+                hideTarget.style.display = dev ? '' : 'none';
+            }
+
+            // إعدادات: فئة الاشتراك (للقراءة فقط لدى العميل — تُحدد بالترخيص)
+            const tierEl = document.getElementById('settingSubscriptionTier');
+            const tierLabel = document.querySelector('label[for="settingSubscriptionTier"]');
+            if (tierEl) {
+                tierEl.disabled = !dev;
+                tierEl.style.opacity = dev ? '1' : '0.65';
+                if (tierLabel) tierLabel.textContent = dev ? 'اختر فئة الاشتراك' : 'فئة الاشتراك (تُحدد بالترخيص)';
+            }
+
+            // زر البوابة: للمطور إدارة كاملة، وللعميل تفعيل المنتج فقط
+            const gateBtn = document.getElementById('btnLicenseGate');
+            if (gateBtn) {
+                gateBtn.innerHTML = dev ? '🚀 تفعيل / ترقية عبر بوابة الاشتراك' : '🔐 تفعيل المنتج';
+            }
+
+            // شارة وضع المطور
+            if (dev) {
+                const nameEl = document.getElementById('currentUserName');
+                if (nameEl && nameEl.parentElement && !document.getElementById('devModeBadge')) {
+                    const badge = document.createElement('span');
+                    badge.id = 'devModeBadge';
+                    badge.textContent = '👨‍💻 وضع المطور';
+                    badge.style.cssText = 'background:#7c3aed;color:#fff;font-size:11px;padding:3px 10px;border-radius:12px;margin-inline-start:8px;white-space:nowrap;';
+                    nameEl.parentElement.appendChild(badge);
+                }
+            }
+            return dev;
+        }
+
+        async function enterAdminApp() {
+            await applyDevMode();
             sessionActive = true;
             document.getElementById('loginPage').style.display = 'none';
             document.getElementById('appContainer').classList.add('active');
@@ -1515,6 +1563,11 @@
 
         // ==================== NAVIGATION ====================
         function showPage(pageName) {
+            // 🚫 لوحة الاشتراكات والتفعيل — للمطور فقط (وضع المطور)
+            if (pageName === 'subscriptions' && window.__devMode !== true) {
+                showToast('🔒 لوحة الاشتراكات والتفعيل متاحة للمطور فقط', 'error');
+                pageName = 'dashboard';
+            }
             document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
             const pageEl = document.getElementById('page-' + pageName);
             if (pageEl) pageEl.classList.add('active');
@@ -1607,8 +1660,9 @@
             renderCharts();
         }
 
-        // بطاقة حالة الاشتراك في لوحة التحكم (تنقل لصفحة الاشتراكات)
+        // بطاقة حالة الاشتراك في لوحة التحكم (تنقل لصفحة الاشتراكات) — تظهر للمطور فقط
         function subsDashCard() {
+            if (window.__devMode !== true) return '';
             const plan = subsLoaded ? (subsState.plans || []).find((p) => p.id === subsState.currentPlan) : null;
             const stats = subsLoaded ? (subsState.stats || {}) : {};
             let label = '—', sub = 'الاشتراك', cls = 'accent-blue', icon = 'blue';
@@ -2183,6 +2237,8 @@
         }
 
         async function loadSubscriptions() {
+            // بيانات اللوحة — للمطور فقط (القناة مغلقة في نسخ العملاء أيضاً في الخلفية)
+            if (window.__devMode !== true) return;
             try {
                 const api = window.electronAPI;
                 if (api && api.subscriptions && api.subscriptions.getState) {

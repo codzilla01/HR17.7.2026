@@ -74,4 +74,13 @@ function writeEnvKey(key, value, envPath = resolveEnvPath()) {
     }
 }
 
-module.exports = { loadEnv, resolveEnvPath, writeEnvKey };
+/**
+ * وضع المطور — اللوحات الحساسة (إدارة التراخيص والاشتراكات) لا تظهر إلا به.
+ * يُفعَّل بوضع HRMS_DEV_MODE=1 في ملف .env أو متغيرات بيئة النظام
+ * (جهاز المطور فقط — لا يُفعَّل في نسخ العملاء).
+ */
+function isDevMode() {
+    return String(process.env.HRMS_DEV_MODE || '').trim() === '1';
+}
+
+module.exports = { loadEnv, resolveEnvPath, writeEnvKey, isDevMode };

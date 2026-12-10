@@ -59,6 +59,7 @@ const api = {
     // -------------------- الإعدادات --------------------
     getSettings: () => ipcRenderer.invoke('getSettings'),
     saveSettings: (settings) => ipcRenderer.invoke('saveSettings', settings),
+    getDevState: () => ipcRenderer.invoke('app:devState'),
 
     // -------------------- التدريب والأصول --------------------
     getTrainings: () => ipcRenderer.invoke('getTrainings'),
@@ -151,6 +152,9 @@ const subscriptionsApi = {
     verifyRemote: () => ipcRenderer.invoke('subscriptions:verifyRemote'),
     remoteState: () => ipcRenderer.invoke('subscriptions:remoteState'),
 };
+
+// حالة وضع المطور (لوحات المطور فقط)
+const getDevState = () => ipcRenderer.invoke('app:devState');
 
 // -------------------- بوابة الموظف (Self-Service) --------------------
 const portalApi = {
