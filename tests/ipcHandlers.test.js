@@ -76,6 +76,7 @@ describe('تسجيل قنوات IPC', () => {
             'auth:login', 'auth:logout', 'authenticateEmployee', 'authenticateAdmin',
             'auth:getEmployeeData', 'user:get-profile', 'auth:check-permission',
             'auth:changeCredentials',
+            'subscriptions:activateRemote', 'subscriptions:verifyRemote', 'subscriptions:remoteState',
             'getEmployees', 'saveEmployee', 'deleteEmployee',
             'getAttendance', 'addAttendance', 'updateAttendance', 'deleteAttendance',
             'getLeaves', 'addLeave', 'approveLeave', 'rejectLeave', 'deleteLeave',
@@ -158,6 +159,9 @@ describe('preload.js', () => {
         expect(typeof api.subscriptions.extend).toBe('function');
         expect(typeof api.subscriptions.savePlans).toBe('function');
         expect(typeof api.subscriptions.generateKey).toBe('function');
+        expect(typeof api.subscriptions.activateRemote).toBe('function');
+        expect(typeof api.subscriptions.verifyRemote).toBe('function');
+        expect(typeof api.subscriptions.remoteState).toBe('function');
     });
 
     test('login يمرر الكود وكلمة المرور كمتغيرين منفصلين', () => {

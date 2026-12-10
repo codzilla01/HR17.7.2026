@@ -4,6 +4,8 @@ const crypto = require('crypto');
 const LicenseRepo = require('../../../database/repositories/LicenseRepository');
 const ActivationLogRepo = require('../../../database/repositories/ActivationLogRepository');
 const SettingsRepo = require('../../../database/repositories/SettingsRepository');
+const LicenseVerifier = require('./LicenseVerifier');
+const LicenseConfig = require('../../../config/licenseConfig');
 
 // ---------- كتالوج الباقة (الأساسية) ----------
 const DEFAULT_PLANS = [
@@ -305,6 +307,96 @@ class SubscriptionService {
             console.error('Activation log error:', e.message);
             return null;
         }
+    }
+
+    // ==================== التحقق عن بُعد (خادم التراخيص) ====================
+
+    /**
+     * تفعيل الترخيص على هذا الجهاز عبر خادم التحقق.
+     * التوقيع يُتحقق محلياً قبل التخزين (ثقة صفرية في الشبكة).
+     */
+    async activateRemote(licenseKey, serverUrl = null) {
+        try {
+            const settings = await SettingsRepo.getAll();
+            const url = String(serverUrl || settings.licenseServerUrl || '').trim();
+            const key = String(licenseKey || settings.licenseKey || '').trim();
+            if (!url) return { success: false, message: 'حدد عنوان خادم التراخيص أولاً (مثال: https://licenses.example.com)' };
+            if (!key) return { success: false, message: 'أدخل مفتاح الترخيص' };
+            if (!LicenseConfig.PUBLIC_KEY) {
+                return { success: false, message: 'المفتاح العام غير مُعدّ — أضفه في src/config/licenseConfig.js بعد توليد المفاتيح' };
+            }
+
+            const res = await LicenseVerifier.activate({ serverUrl: url, licenseKey: key });
+            if (!res.ok || !res.proof) {
+                await this._log({ licenseKey: key, action: 'activate_remote', result: 'failed' });
+                return { success: false, message: res.message || 'رفض خادم التراخيص التفعيل', error: res.error };
+            }
+
+            // التحقق من التوقيع ECDSA قبل قبول التوثيق
+            const ev = LicenseVerifier.evaluate({ proof: res.proof, publicKeyPem: LicenseConfig.PUBLIC_KEY, pcId: LicenseVerifier.getPcId() });
+            if (!ev.valid) {
+                return { success: false, message: 'التوثيق المستلم من الخادم غير صالح — تم رفضه' };
+            }
+
+            await SettingsRepo.save({ licenseServerUrl: url, licenseKey: key, licenseProof: res.proof });
+            await this._log({ licenseKey: key, action: 'activate_remote', result: 'success' });
+            return {
+                success: true, message: res.message || 'تم التفعيل على هذا الجهاز',
+                license: res.license || null, level: ev.level, pcId: LicenseVerifier.getPcId()
+            };
+        } catch (err) {
+            const net = /insecure_url/.test(String(err.message)) ? 'يجب أن يكون الرابط https (أو http للـ localhost فقط)'
+                : /server_url_missing|fetch|abort|ENOTFOUND|ECONN|network/i.test(String(err.message)) ? 'تعذر الاتصال بخادم التراخيص'
+                    : 'خطأ في التحقق عن بُعد';
+            return { success: false, message: net, error: String(err.message || err) };
+        }
+    }
+
+    /** التحقق الدوري وتجديد فترة السماح — يعيد حالة البوابة */
+    async verifyRemoteGate() {
+        try {
+            const settings = await SettingsRepo.getAll();
+            const url = String(settings.licenseServerUrl || '').trim();
+            const key = String(settings.licenseKey || '').trim();
+            const proof = String(settings.licenseProof || '').trim();
+            if (!url || !key || !proof) {
+                return { valid: false, level: 'none', reason: 'not_configured', message: 'التحقق عن بُعد غير مُعدّ — فعّل الترخيص أولاً' };
+            }
+            if (!LicenseConfig.PUBLIC_KEY) {
+                return { valid: false, level: 'none', reason: 'no_public_key', message: 'المفتاح العام غير مُعدّ في التطبيق' };
+            }
+
+            const gate = await LicenseVerifier.refreshGate({
+                serverUrl: url, licenseKey: key, proof, publicKeyPem: LicenseConfig.PUBLIC_KEY
+            });
+            // حفظ التوثيق المتجدد (عند نجاح التحقق عبر الإنترنت)
+            if (gate.proof && gate.proof !== proof && gate.valid) {
+                await SettingsRepo.save({ licenseProof: gate.proof });
+            }
+            return {
+                valid: gate.valid, level: gate.level, reason: gate.reason, message: gate.message,
+                online: !!gate.online, pcId: LicenseVerifier.getPcId(), license: gate.license || null
+            };
+        } catch (err) {
+            return { valid: false, level: 'invalid', reason: 'error', message: 'خطأ في التحقق: ' + String(err.message || err) };
+        }
+    }
+
+    /** حالة التفعيل عن بُعد الحالية (بدون اتصال) */
+    async getRemoteState() {
+        const settings = await SettingsRepo.getAll();
+        const proof = String(settings.licenseProof || '').trim();
+        let payload = null;
+        if (proof && LicenseConfig.PUBLIC_KEY) {
+            payload = LicenseVerifier.verifyProof(proof, LicenseConfig.PUBLIC_KEY);
+        }
+        return {
+            serverUrl: settings.licenseServerUrl || '',
+            licenseKey: settings.licenseKey || '',
+            hasProof: !!proof,
+            pcId: LicenseVerifier.getPcId(),
+            payload
+        };
     }
 }
 

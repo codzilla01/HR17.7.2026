@@ -147,6 +147,9 @@ const subscriptionsApi = {
     deleteLicense: (id) => ipcRenderer.invoke('subscriptions:delete', id),
     log: (logEvent) => ipcRenderer.invoke('subscriptions:log', logEvent),
     generateKey: () => ipcRenderer.invoke('subscriptions:generateKey'),
+    activateRemote: (licenseKey, serverUrl) => ipcRenderer.invoke('subscriptions:activateRemote', licenseKey, serverUrl),
+    verifyRemote: () => ipcRenderer.invoke('subscriptions:verifyRemote'),
+    remoteState: () => ipcRenderer.invoke('subscriptions:remoteState'),
 };
 
 // -------------------- بوابة الموظف (Self-Service) --------------------

@@ -14,7 +14,12 @@ const DEFAULTS = {
   // حساب المسؤول — يُفرض تغييره عند أول دخول (adminMustChange)
   adminUsername: 'admin',
   adminPasswordHash: '',        // فارغ = لم يُغيَّر بعد (Bootstrap: admin/admin123)
-  adminMustChange: 'true'
+  adminMustChange: 'true',
+
+  // التحقق عن بُعد من التراخيص (خادم التفعيل)
+  licenseServerUrl: '',
+  licenseKey: '',
+  licenseProof: ''
 };
 
 class SettingsRepository {
