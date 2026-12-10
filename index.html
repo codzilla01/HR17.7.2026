@@ -1298,25 +1298,163 @@
         }
 
         // ==================== AUTH ====================
-        function handleLogin(e) {
+        // ==================== دخول الإدارة (خادم + تغيير إجباري أول مرة) ====================
+        let pendingCredsToken = null;
+        let forcedCredsOpen = false;
+
+        function enterAdminApp() {
+            sessionActive = true;
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('appContainer').classList.add('active');
+            document.getElementById('currentUserName').textContent = currentUser.name;
+            document.querySelector('.avatar').textContent = currentUser.name.charAt(0);
+            document.getElementById('mrhrFab').style.display = 'flex';
+            showPage('dashboard');
+            updateNotificationBadges();
+            showToast('✅ مرحباً بك — جميع الميزات مفعلة + Mr.HR', 'success');
+        }
+
+        function showLoginError(msg) {
+            const el = document.getElementById('loginError');
+            el.textContent = '❌ ' + msg;
+            el.classList.add('show');
+        }
+
+        function loadLocalAdmin() {
+            try {
+                const raw = localStorage.getItem('hrms_local_admin');
+                if (raw) return JSON.parse(raw);
+            } catch { /* تجاهل */ }
+            return { username: '', password: '', mustChange: true };
+        }
+
+        async function handleLogin(e) {
             e.preventDefault();
             const username = document.getElementById('loginUser').value.trim();
             const password = document.getElementById('loginPass').value.trim();
-            if (username === 'admin' && password === 'admin123') {
-                currentUser = { name: 'المسؤول', role: 'مدير النظام' };
-                sessionActive = true;
-                document.getElementById('loginPage').style.display = 'none';
-                document.getElementById('appContainer').classList.add('active');
-                document.getElementById('currentUserName').textContent = currentUser.name;
-                document.querySelector('.avatar').textContent = currentUser.name.charAt(0);
-                document.getElementById('mrhrFab').style.display = 'flex';
-                showPage('dashboard');
-                updateNotificationBadges();
-                showToast('✅ مرحباً بك — جميع الميزات مفعلة + Mr.HR', 'success');
-            } else {
-                document.getElementById('loginError').textContent = '❌ اسم المستخدم أو كلمة المرور غير صحيحة';
-                document.getElementById('loginError').classList.add('show');
+            document.getElementById('loginError').classList.remove('show');
+
+            // ===== المسار الأول: الخادم الداخلي (Electron) =====
+            if (window.electronAPI && window.electronAPI.auth && window.electronAPI.auth.login) {
+                try {
+                    const result = await window.electronAPI.auth.login(username, password);
+                    if (!result.success) {
+                        showLoginError(result.message || 'اسم المستخدم أو كلمة المرور غير صحيحة');
+                        return;
+                    }
+                    const isAdminUser = result.user && (result.user.isAdmin === true || result.user.role === 'مدير النظام');
+                    if (!isAdminUser) {
+                        showLoginError('هذا الدخول للمسؤولين — استخدم بوابة الموظفين للحسابات العادية');
+                        return;
+                    }
+                    currentUser = { name: result.user.name || username, role: 'مدير النظام', username: result.user.username || username };
+                    if (result.token) sessionStorage.setItem('hrms_admin_token', result.token);
+
+                    // 🔐 أول تسجيل دخول: التغيير إجباري قبل الدخول
+                    if (result.mustChangeCredentials) {
+                        openForcedCredsModal(result.token);
+                        return;
+                    }
+                    enterAdminApp();
+                } catch (err) {
+                    console.error('Login Error:', err);
+                    showLoginError('خطأ في الاتصال بالخادم الداخلي');
+                }
+                return;
             }
+
+            // ===== المسار الاحتياطي: وضع المتصفح (بدون خادم) =====
+            const local = loadLocalAdmin();
+            const expectedPass = local.username ? local.password : 'admin123';
+            const expectedUser = local.username || 'admin';
+            if (username === expectedUser && password === expectedPass) {
+                currentUser = { name: 'المسؤول', role: 'مدير النظام', username: expectedUser };
+                const mustChangeLocal = local.mustChange !== false && localStorage.getItem('hrms_admin_must_change') !== 'false';
+                if (mustChangeLocal) {
+                    openForcedCredsModal(null);
+                    return;
+                }
+                enterAdminApp();
+            } else {
+                showLoginError('اسم المستخدم أو كلمة المرور غير صحيحة');
+            }
+        }
+
+        // ---------- نافذة التغيير الإجباري (لا تُغلق قبل الإكمال) ----------
+        function openForcedCredsModal(token) {
+            forcedCredsOpen = true;
+            pendingCredsToken = token;
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header"><h3>🔐 تغيير إجباري لبيانات الدخول</h3></div>
+            <div class="modal-body">
+                <div style="background:#fef3c7;border:1px solid #fcd34d;padding:12px;border-radius:8px;font-size:13px;margin-bottom:16px;">
+                    ⚠️ هذه أول محاولة دخول — يجب تغيير <strong>اسم المستخدم وكلمة المرور</strong> قبل المتابعة.
+                    <br>سياسة الأمان: <strong>8 أحرف على الأقل + حرف + رقم</strong> — ويُمنع استخدام كلمات شائعة أو تساوي اسم المستخدم.
+                </div>
+                <form onsubmit="submitForcedCreds(event)">
+                    <div class="form-group"><label>كلمة المرور الحالية *</label><input type="password" id="fcCurrent" required autocomplete="current-password"></div>
+                    <div class="form-group"><label>اسم المستخدم الجديد *</label><input id="fcUsername" required minlength="3" maxlength="32" placeholder="مثال: admin.hrm" autocomplete="username"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>كلمة المرور الجديدة *</label><input type="password" id="fcPassword" required minlength="8" autocomplete="new-password"></div>
+                        <div class="form-group"><label>تأكيد كلمة المرور *</label><input type="password" id="fcConfirm" required minlength="8" autocomplete="new-password"></div>
+                    </div>
+                    <div id="fcError" style="color:var(--danger);font-size:13px;display:none;margin-bottom:8px;"></div>
+                    <div class="form-actions" style="display:flex;gap:8px;justify-content:flex-end;">
+                        <button type="submit" class="btn btn-primary">✅ حفظ والمتابعة</button>
+                    </div>
+                </form>
+            </div>`;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        async function submitForcedCreds(e) {
+            e.preventDefault();
+            const current = document.getElementById('fcCurrent').value;
+            const username = document.getElementById('fcUsername').value.trim();
+            const password = document.getElementById('fcPassword').value;
+            const confirmPass = document.getElementById('fcConfirm').value;
+            const errEl = document.getElementById('fcError');
+            const fail = (m) => { errEl.textContent = '❌ ' + m; errEl.style.display = 'block'; };
+            errEl.style.display = 'none';
+
+            if (password !== confirmPass) return fail('كلمتا المرور غير متطابقتين');
+
+            // ===== الخادم (Electron) =====
+            if (pendingCredsToken && window.electronAPI && window.electronAPI.auth && window.electronAPI.auth.changeCredentials) {
+                try {
+                    const res = await window.electronAPI.auth.changeCredentials({
+                        token: pendingCredsToken, currentPassword: current, newUsername: username, newPassword: password
+                    });
+                    if (!res.success) return fail(res.message || 'تعذر تغيير البيانات');
+                    if (res.token) sessionStorage.setItem('hrms_admin_token', res.token);
+                    currentUser = { name: (res.user && res.user.name) || 'المسؤول', role: 'مدير النظام', username: (res.user && res.user.username) || username };
+                    forcedCredsOpen = false;
+                    pendingCredsToken = null;
+                    closeModal();
+                    showToast('✅ تم تحديث بيانات الدخول بنجاح', 'success');
+                    enterAdminApp();
+                } catch (err) {
+                    console.error(err);
+                    return fail('خطأ في الاتصال بالخادم');
+                }
+                return;
+            }
+
+            // ===== وضع محلي (متصفح بدون خادم) =====
+            const local = loadLocalAdmin();
+            const expectedPass = local.username ? local.password : 'admin123';
+            if (current !== expectedPass) return fail('كلمة المرور الحالية غير صحيحة');
+            if (!/^(?=.*[A-Za-z\u0600-\u06FF])(?=.*[0-9]).{8,}$/.test(password)) {
+                return fail('كلمة المرور: 8 أحرف على الأقل + حرف + رقم');
+            }
+            if (password.toLowerCase() === username.toLowerCase()) return fail('كلمة المرور لا يمكن أن تساوي اسم المستخدم');
+            localStorage.setItem('hrms_local_admin', JSON.stringify({ username, password, mustChange: false }));
+            localStorage.setItem('hrms_admin_must_change', 'false');
+            forcedCredsOpen = false;
+            pendingCredsToken = null;
+            closeModal();
+            showToast('✅ تم تحديث بيانات الدخول (وضع محلي)', 'success');
+            enterAdminApp();
         }
 
         function confirmLogout() { document.getElementById('logoutConfirmOverlay').classList.add('active'); }
@@ -2608,7 +2746,10 @@
             showToast('📗 تم تصدير Excel', 'success'); }
 
         // ==================== MODAL & TOAST ====================
-        function closeModal() { document.getElementById('modalOverlay').classList.remove('active');
+        function closeModal() {
+            // نافذة التغيير الإجباري لا تُغلق قبل إكمالها
+            if (forcedCredsOpen) return;
+            document.getElementById('modalOverlay').classList.remove('active');
             document.getElementById('modalContent').innerHTML = ''; }
         document.getElementById('modalOverlay').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
         document.getElementById('logoutConfirmOverlay').addEventListener('click', function(e) { if (e.target === this)

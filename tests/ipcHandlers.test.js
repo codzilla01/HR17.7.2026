@@ -75,6 +75,7 @@ describe('تسجيل قنوات IPC', () => {
         const required = [
             'auth:login', 'auth:logout', 'authenticateEmployee', 'authenticateAdmin',
             'auth:getEmployeeData', 'user:get-profile', 'auth:check-permission',
+            'auth:changeCredentials',
             'getEmployees', 'saveEmployee', 'deleteEmployee',
             'getAttendance', 'addAttendance', 'updateAttendance', 'deleteAttendance',
             'getLeaves', 'addLeave', 'approveLeave', 'rejectLeave', 'deleteLeave',
@@ -131,6 +132,8 @@ describe('preload.js', () => {
         expect(typeof api.logout).toBe('function');
         expect(typeof api.getEmployeeData).toBe('function');
         expect(typeof api.checkPermission).toBe('function');
+        expect(typeof api.auth.changeCredentials).toBe('function');
+        expect(typeof api.changeCredentials).toBe('function');
         // الموظفون / الحضور / الإجازات
         expect(typeof api.getEmployees).toBe('function');
         expect(typeof api.getAttendance).toBe('function');

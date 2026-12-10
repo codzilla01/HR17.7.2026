@@ -3,19 +3,19 @@
 const prisma = require('../src/database/client');
 
 const employees = [
-    { code: 'EMP-001', name: 'أحمد محمد', dept: 'تقنية المعلومات', position: 'مدير تقنية المعلومات',
+    { code: 'EMP-001', username: 'EMP-001', mustChangeCredentials: true, name: 'أحمد محمد', dept: 'تقنية المعلومات', position: 'مدير تقنية المعلومات',
       joinDate: '2020-03-15', phone: '0501111111', email: 'ahmed@company.com', baseSalary: 22000, allowances: 3500, leaveBalance: 30, usedLeaves: 5, status: 'نشط' },
-    { code: 'EMP-002', name: 'سارة عبدالله', dept: 'الموارد البشرية', position: 'مديرة الموارد البشرية',
+    { code: 'EMP-002', username: 'EMP-002', mustChangeCredentials: true, name: 'سارة عبدالله', dept: 'الموارد البشرية', position: 'مديرة الموارد البشرية',
       joinDate: '2019-07-01', phone: '0502222222', email: 'sara@company.com', baseSalary: 18000, allowances: 2500, leaveBalance: 30, usedLeaves: 8, status: 'نشط' },
-    { code: 'EMP-003', name: 'خالد العتيبي', dept: 'تقنية المعلومات', position: 'مطور أول',
+    { code: 'EMP-003', username: 'EMP-003', mustChangeCredentials: true, name: 'خالد العتيبي', dept: 'تقنية المعلومات', position: 'مطور أول',
       joinDate: '2021-01-10', phone: '0503333333', email: 'khaled@company.com', baseSalary: 16000, allowances: 2000, leaveBalance: 25, usedLeaves: 3, status: 'نشط' },
-    { code: 'EMP-004', name: 'نورة القحطاني', dept: 'المالية', position: 'مديرة مالية',
+    { code: 'EMP-004', username: 'EMP-004', mustChangeCredentials: true, name: 'نورة القحطاني', dept: 'المالية', position: 'مديرة مالية',
       joinDate: '2018-11-20', phone: '0504444444', email: 'noura@company.com', baseSalary: 20000, allowances: 3000, leaveBalance: 28, usedLeaves: 10, status: 'نشط' },
-    { code: 'EMP-005', name: 'فيصل الحربي', dept: 'التسويق', position: 'أخصائي تسويق',
+    { code: 'EMP-005', username: 'EMP-005', mustChangeCredentials: true, name: 'فيصل الحربي', dept: 'التسويق', position: 'أخصائي تسويق',
       joinDate: '2022-05-15', phone: '0505555555', email: 'faisal@company.com', baseSalary: 12000, allowances: 1500, leaveBalance: 22, usedLeaves: 2, status: 'نشط' },
-    { code: 'EMP-006', name: 'منى الشمري', dept: 'الموارد البشرية', position: 'أخصائية توظيف',
+    { code: 'EMP-006', username: 'EMP-006', mustChangeCredentials: true, name: 'منى الشمري', dept: 'الموارد البشرية', position: 'أخصائية توظيف',
       joinDate: '2023-02-01', phone: '0506666666', email: 'mona@company.com', baseSalary: 11000, allowances: 1000, leaveBalance: 20, usedLeaves: 1, status: 'نشط' },
-    { code: 'EMP-007', name: 'عمر السيد', dept: 'المبيعات', position: 'مندوب مبيعات',
+    { code: 'EMP-007', username: 'EMP-007', mustChangeCredentials: true, name: 'عمر السيد', dept: 'المبيعات', position: 'مندوب مبيعات',
       joinDate: '2024-01-10', phone: '0507777777', email: 'omar@company.com', baseSalary: 9000, allowances: 2000, leaveBalance: 18, usedLeaves: 0, status: 'نشط' },
 ];
 
@@ -63,6 +63,10 @@ const settings = [
     { key: 'workDays', value: '5' },
     { key: 'zkteco', value: 'مفعل' },
     { key: 'subscriptionTier', value: 'starter' },
+    // حساب المسؤول — إجبارية التغيير عند أول دخول
+    { key: 'adminUsername', value: 'admin' },
+    { key: 'adminPasswordHash', value: '' }, // يُملأ أدناه قبل الحفظ
+    { key: 'adminMustChange', value: 'true' },
 ];
 
 // تراخيص تجريبية لمتابعة التفعيل
@@ -129,10 +133,15 @@ async function main() {
     await prisma.training.createMany({ data: trainings });
     await prisma.asset.createMany({ data: assets });
 
+    // تشفير كلمة مرور المسؤول الافتراضية (تُغيَّر إجبارياً عند أول دخول)
+    const Encryption = require('../src/security/encryption');
+    const adminHashEntry = settings.find((s) => s.key === 'adminPasswordHash');
+    if (adminHashEntry) adminHashEntry.value = await Encryption.hashPassword('admin123');
+
     for (const s of settings) {
         await prisma.setting.upsert({ where: { key: s.key }, update: { value: s.value }, create: s });
     }
-    console.log('✅ الإجازات، التقييمات، الطلبات، التنبيهات، التدريب، الأصول، الإعدادات');
+    console.log('✅ الإجازات، التقييمات، الطلبات، التنبيهات، التدريب، الأصول، الإعدادات + حساب المسؤول (admin/تغيير إجباري)');
 
     // التراخيص وسجل التفعيل
     await prisma.license.deleteMany({});

@@ -2,6 +2,10 @@ const { app, BrowserWindow } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+// تحميل متغيرات البيئة (.env) قبل أي استخدام للتوكنات
+const { loadEnv } = require('../config/env');
+loadEnv();
+
 // ---------- قنوات IPC (جميع الوحدات) ----------
 const { setupAuthHandlers } = require('../ipc/authIpcHandlers');
 const { setupEmployeeHandlers } = require('../ipc/employeeIpcHandlers');

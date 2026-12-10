@@ -18,20 +18,22 @@ const DB_PATH = process.env.HRMS_DB_PATH ||
 // ---------- المخطط (DDL) — مطابق لـ prisma/schema.prisma ----------
 const DDL = [
     `CREATE TABLE IF NOT EXISTS "Employee" (
-        "id"           INTEGER PRIMARY KEY AUTOINCREMENT,
-        "code"         TEXT NOT NULL UNIQUE,
-        "name"         TEXT NOT NULL,
-        "dept"         TEXT NOT NULL,
-        "position"     TEXT NOT NULL,
-        "joinDate"     TEXT NOT NULL,
-        "phone"        TEXT,
-        "email"        TEXT,
-        "baseSalary"   REAL NOT NULL DEFAULT 0,
-        "allowances"   REAL NOT NULL DEFAULT 0,
-        "leaveBalance" INTEGER NOT NULL DEFAULT 30,
-        "usedLeaves"   INTEGER NOT NULL DEFAULT 0,
-        "status"       TEXT NOT NULL DEFAULT 'نشط',
-        "passwordHash" TEXT
+        "id"                   INTEGER PRIMARY KEY AUTOINCREMENT,
+        "code"                 TEXT NOT NULL UNIQUE,
+        "username"             TEXT,
+        "name"                 TEXT NOT NULL,
+        "dept"                 TEXT NOT NULL,
+        "position"             TEXT NOT NULL,
+        "joinDate"             TEXT NOT NULL,
+        "phone"                TEXT,
+        "email"                TEXT,
+        "baseSalary"           REAL NOT NULL DEFAULT 0,
+        "allowances"           REAL NOT NULL DEFAULT 0,
+        "leaveBalance"         INTEGER NOT NULL DEFAULT 30,
+        "usedLeaves"           INTEGER NOT NULL DEFAULT 0,
+        "status"               TEXT NOT NULL DEFAULT 'نشط',
+        "passwordHash"         TEXT,
+        "mustChangeCredentials" INTEGER NOT NULL DEFAULT 1
     )`,
     `CREATE TABLE IF NOT EXISTS "Attendance" (
         "id"       INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -143,6 +145,7 @@ const DDL = [
 
 // أعمدة نوعها منطقي (boolean) — تحويل 0/1 عند القراءة والكتابة
 const BOOLEAN_COLUMNS = {
+    Employee: ['mustChangeCredentials'],
     Request: ['read'],
     Notification: ['read']
 };
@@ -183,13 +186,22 @@ async function getDb() {
 function ensureSchema(db) {
     for (const ddl of DDL) db.run(ddl);
 
-    // ترحيل عمود passwordHash إذا كانت القاعدة من نسخة سابقة
+    // ترحيل الأعمدة الجديدة للنسخ القديمة من قاعدة البيانات
     const cols = db.exec(`PRAGMA table_info("Employee")`);
     if (cols.length) {
         // القيم: [cid, name, type, notnull, dflt_value, pk]
         const names = cols[0].values.map((row) => row[1]);
         if (!names.includes('passwordHash')) {
             db.run(`ALTER TABLE "Employee" ADD COLUMN "passwordHash" TEXT`);
+        }
+        if (!names.includes('username')) {
+            db.run(`ALTER TABLE "Employee" ADD COLUMN "username" TEXT`);
+            // تعبئة اسم المستخدم من الكود للحسابات القائمة
+            db.run(`UPDATE "Employee" SET "username" = "code" WHERE "username" IS NULL`);
+        }
+        if (!names.includes('mustChangeCredentials')) {
+            // الحسابات القائمة قبل هذه الميزة تُلزم بتغيير بيانات الدخول عند أول دخول
+            db.run(`ALTER TABLE "Employee" ADD COLUMN "mustChangeCredentials" INTEGER NOT NULL DEFAULT 1`);
         }
     }
     persist(db);

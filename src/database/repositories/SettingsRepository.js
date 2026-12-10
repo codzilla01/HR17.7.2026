@@ -10,7 +10,11 @@ const DEFAULTS = {
   workHours: '8',
   workDays: '5',
   zkteco: 'مفعل',
-  subscriptionTier: 'starter'
+  subscriptionTier: 'starter',
+  // حساب المسؤول — يُفرض تغييره عند أول دخول (adminMustChange)
+  adminUsername: 'admin',
+  adminPasswordHash: '',        // فارغ = لم يُغيَّر بعد (Bootstrap: admin/admin123)
+  adminMustChange: 'true'
 };
 
 class SettingsRepository {

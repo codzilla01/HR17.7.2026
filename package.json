@@ -5,7 +5,10 @@
   "main": "src/main/index.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder",
+    "dist": "electron-builder --win --mac --linux",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux",
     "seed": "node scripts/seed.js",
     "test": "jest",
     "db:push": "node scripts/db-push.js",
@@ -20,13 +23,55 @@
     "sql.js": "^1.11.0"
   },
   "devDependencies": {
+    "electron-builder": "^25.1.8",
     "jest": "^29.7.0"
   },
   "build": {
     "appId": "com.hr.enterprise",
     "productName": "HRMS Pro",
+    "copyright": "© 2026 Mohamed Elnil — HRMS Enterprise",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "shared/**/*",
+      "prisma/**/*",
+      "scripts/**/*",
+      "index.html",
+      "Portal.html",
+      "preload.js",
+      "main.js",
+      "package.json"
+    ],
     "win": {
-      "target": "nsis"
+      "target": [
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.ico",
+      "publisherName": "Mohamed Elnil",
+      "verifyUpdateCodeSignature": false,
+      "signingHashAlgorithms": ["sha256"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "HRMS Pro",
+      "uninstallDisplayName": "HRMS Pro"
+    },
+    "mac": {
+      "category": "public.app-category.business",
+      "target": ["dmg", "zip"],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Office"
     }
   }
 }

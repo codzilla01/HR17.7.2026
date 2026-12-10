@@ -23,6 +23,11 @@ class EmployeeRepository {
     return await prisma.employee.findUnique({ where: { code } });
   }
 
+  async getByUsername(username) {
+    if (!username) return null;
+    return await prisma.employee.findUnique({ where: { username } });
+  }
+
   async create(data) {
     return await prisma.employee.create({ data });
   }
