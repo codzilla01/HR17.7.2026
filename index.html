@@ -1184,6 +1184,27 @@
     <div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
     <div class="toast" id="toast"></div>
 
+    <!-- LICENSE GATE (فرض الترخيص عند الإقلاع — نسخ العملاء فقط، لا يظهر للمطور) -->
+    <div id="licenseGateOverlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,.82); z-index:600; align-items:center; justify-content:center; padding:16px; overflow:auto;">
+        <div class="login-card" style="max-width:480px; width:100%; margin:auto;">
+            <div class="login-logo" style="margin-bottom:16px;">
+                <div class="icon" style="width:52px;height:52px;font-size:24px;">🛡️</div>
+                <h2 style="font-size:18px;" id="licGateTitle">التحقق من الترخيص</h2>
+            </div>
+            <div id="licGateMsg" style="background:#fef3c7;border:1px solid #fcd34d;padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px; text-align:right;"></div>
+            <div class="form-group">
+                <label>🔑 مفتاح الترخيص</label>
+                <input id="licGateKey" dir="ltr" placeholder="HRMS-XXXX-XXXX-XXXX-XXXX" autocomplete="off">
+            </div>
+            <div id="licGateError" style="color:#dc2626;font-size:13px;display:none;margin-bottom:10px;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" onclick="licGateActivate()">🚀 تفعيل الآن</button>
+                <button type="button" class="btn btn-secondary" onclick="licGateVerify()">🔄 التحقق من الاتصال</button>
+            </div>
+            <div style="margin-top:12px;font-size:12px;color:#64748b; text-align:center;" id="licGateFoot">🛡️ التحقق عبر خادم التراخيص الآمن — التفعيل مرتبط بهذا الجهاز</div>
+        </div>
+    </div>
+
     <!-- The entire JavaScript logic below remains completely untouched. -->
     <script>
         // ==================== DATA STORE (محاكاة محلية كاملة) ====================
@@ -1309,6 +1330,10 @@
                 if (window.electronAPI && window.electronAPI.getDevState) {
                     const s = await window.electronAPI.getDevState();
                     dev = !!(s && s.devMode);
+                } else {
+                    // وضع المتصفح (عرض تجريبي): ?dev=1 في الرابط أو localStorage
+                    dev = /(?:\?|&)dev=1(?:&|$)/.test(window.location.search || '')
+                        || localStorage.getItem('hrms_dev_mode') === '1';
                 }
             } catch { /* غير متاح — افتراضياً ليس مطور */ }
             window.__devMode = dev;
@@ -1345,6 +1370,8 @@
                     badge.style.cssText = 'background:#7c3aed;color:#fff;font-size:11px;padding:3px 10px;border-radius:12px;margin-inline-start:8px;white-space:nowrap;';
                     nameEl.parentElement.appendChild(badge);
                 }
+                // 🛠️ تحميل بيانات أداة المطور فوراً (الشارات + البطاقة + جاهزية اللوحة)
+                await loadSubscriptions();
             }
             return dev;
         }
@@ -1360,6 +1387,82 @@
             showPage('dashboard');
             updateNotificationBadges();
             showToast('✅ مرحباً بك — جميع الميزات مفعلة + Mr.HR', 'success');
+            // 🛡️ فرض الترخيص عند الإقلاع (نسخ العملاء فقط — لا يُفرض على المطور)
+            enforceLicenseGate();
+        }
+
+        // ==================== بوابة الترخيص عند الإقلاع (نسخ العملاء — لا تُفرض على المطور) ====================
+        async function enforceLicenseGate() {
+            // المطور حر دائماً، والمتصفح/النسخ القديمة بدون خادم = تشغيل مستقل
+            if (window.__devMode === true) return true;
+            const api = window.electronAPI && window.electronAPI.subscriptions;
+            if (!api || !api.remoteState || !api.verifyRemoteGate) return true;
+            try {
+                const st = await api.remoteState();
+                if (!st || !st.serverUrl) return true; // لم يُضبط خادم التراخيص بعد (تشغيل مستقل)
+                const gate = await api.verifyRemoteGate();
+                if (gate && gate.valid) {
+                    if (gate.level === 'grace') showToast('ℹ️ الترخيص صالح (وضع دون إنترنت — يلزم اتصال قريب)', 'info');
+                    return true;
+                }
+                showLicenseGate(gate || {});
+                return false;
+            } catch (e) {
+                console.error('enforceLicenseGate:', e);
+                return true; // لا نحجب التطبيق عند خطأ غير متوقع
+            }
+        }
+
+        function showLicenseGate(gate) {
+            const overlay = document.getElementById('licenseGateOverlay');
+            if (!overlay) return;
+            document.getElementById('licGateMsg').innerHTML =
+                '⚠️ <strong>' + (gate.message || 'الترخيص غير صالح') + '</strong><br>أدخل مفتاح الترخيص المُسلَّم مع النسخة، أو تواصل مع الدعم الفني.';
+            document.getElementById('licGateError').style.display = 'none';
+            overlay.style.display = 'flex';
+        }
+
+        function hideLicenseGate() {
+            const overlay = document.getElementById('licenseGateOverlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+
+        async function licGateActivate() {
+            const errEl = document.getElementById('licGateError');
+            const key = document.getElementById('licGateKey').value.trim();
+            const fail = (m) => { errEl.textContent = '❌ ' + m; errEl.style.display = 'block'; };
+            errEl.style.display = 'none';
+            if (!key) return fail('أدخل مفتاح الترخيص');
+            try {
+                const st = await window.electronAPI.subscriptions.remoteState();
+                const res = await window.electronAPI.subscriptions.activateRemote(key, st.serverUrl);
+                if (res && res.success) {
+                    showToast('✅ ' + (res.message || 'تم التفعيل'), 'success');
+                    hideLicenseGate();
+                } else {
+                    fail((res && res.message) || 'فشل التفعيل');
+                }
+            } catch (e) {
+                fail('خطأ في الاتصال بخادم التراخيص');
+            }
+        }
+
+        async function licGateVerify() {
+            const errEl = document.getElementById('licGateError');
+            errEl.style.display = 'none';
+            try {
+                const gate = await window.electronAPI.subscriptions.verifyRemote();
+                if (gate && gate.valid) {
+                    showToast('✅ ' + (gate.message || 'الترخيص صالح'), 'success');
+                    hideLicenseGate();
+                } else {
+                    errEl.textContent = '⚠️ ' + ((gate && gate.message) || 'ما زال الترخيص غير صالح');
+                    errEl.style.display = 'block';
+                }
+            } catch (e) {
+                errEl.textContent = '❌ خطأ في الاتصال بالخادم';
+                errEl.style.display = 'block';
+            }
         }
 
         function showLoginError(msg) {
@@ -2739,7 +2842,7 @@
 
         function openLicenseServer() {
             const withApi = window.electronAPI && window.electronAPI.subscriptions;
-            const tier = document.getElementById('settingSubscriptionTier')?.value || settings.subscriptionTier || 'starter';
+            const isDev = window.__devMode === true;
 
             // جلب الحالة الحالية إن وُجد خادم
             const render = (remote) => {
@@ -2747,15 +2850,35 @@
                 const proofInfo = r.payload
                     ? `<div style="color:#16a34a;">✅ توثيق مُوقَّع صالح — جهاز: <code>${(r.pcId || '').slice(0, 12)}…</code> — ينتهي: <strong>${r.payload.e ? new Date(r.payload.e).toLocaleDateString('ar-EG') : 'بدون انتهاء'}</strong></div>`
                     : `<div style="color:#d97706;">⚠️ لا يوجد تفعيل عن بُعد على هذا الجهاز بعد</div>`;
+                const graceDays = r.payload && r.payload.g && r.payload.u
+                    ? Math.max(1, Math.round((new Date(r.payload.g) - new Date(r.payload.u)) / 86400000))
+                    : 7;
+
+                // قسم أداة المطور (وضع المطور فقط)
+                const devSection = isDev ? `
+                <div style="background:#f5f3ff;border:1px solid #c4b5fd;padding:10px 12px;border-radius:8px;margin-bottom:14px;">
+                    <strong style="font-size:13px;">👨‍💻 أداة المطور</strong>
+                    <div style="font-size:12px;color:#5b21b6;margin:6px 0 8px;">
+                        التراخيص المحلية: <strong>${(subsState && subsState.licenses ? subsState.licenses.length : 0)}</strong>
+                        | النشطة: <strong>${(subsState && subsState.stats ? subsState.stats.active : 0)}</strong>
+                        | بانتظار التفعيل: <strong>${(subsState && subsState.stats ? subsState.stats.pending : 0)}</strong>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal();showPage('subscriptions');">🗂️ فتح لوحة إدارة التراخيص</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal();openLicenseModal();">➕ إصدار ترخيص جديد</button>
+                    </div>
+                </div>` : '';
+
                 document.getElementById('modalContent').innerHTML = `
             <div class="modal-header">
-                <h3>🛡️ بوابة التراخيص — التحقق عن بُعد</h3>
+                <h3>${isDev ? '👨‍💻 أداة المطور — تفعيل الاشتراكات' : '🛡️ بوابة التراخيص — التحقق عن بُعد'}</h3>
                 <button class="modal-close" onclick="closeModal()">&times;</button>
             </div>
             <div class="modal-body">
+                ${devSection}
                 <div style="background:#eff6ff;border:1px solid #bfdbfe;padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px;">
                     🔐 التفعيل مرتبط بهذا الجهاز، والتوثيق مُوقَّع رقمياً (ECDSA) من خادم التراخيص.
-                    يعمل التطبيق دون إنترنت لمدة <strong>${'7'} أيام</strong> ثم يتطلب اتصالاً واحداً للتحقق.
+                    يعمل التطبيق دون إنترنت لمدة <strong>${graceDays} أيام</strong> ثم يتطلب اتصالاً واحداً للتحقق.
                 </div>
                 <div class="form-group">
                     <label>🌐 عنوان خادم التراخيص (HTTPS)</label>
