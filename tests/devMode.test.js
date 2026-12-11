@@ -46,6 +46,7 @@ beforeAll(async () => {
 
 afterEach(() => {
     delete process.env.HRMS_DEV_MODE;
+    delete process.env.HRMS_DEV_CODE_HASH;
 });
 
 afterAll(async () => {
@@ -69,9 +70,71 @@ describe('isDevMode', () => {
 
     test('قناة app:devState تعكس الحالة', async () => {
         const devState = H.get('app:devState');
-        expect(await devState()).toEqual({ devMode: false });
+        const s1 = await devState();
+        expect(s1.devMode).toBe(false);
         process.env.HRMS_DEV_MODE = '1';
-        expect(await devState()).toEqual({ devMode: true });
+        const s2 = await devState();
+        expect(s2.devMode).toBe(true);
+    });
+});
+
+describe('الزر الظاهر: تفعيل وضع المطور بكود المطور', () => {
+    let envFile;
+
+    beforeAll(() => {
+        envFile = path.join(tmpDir, 'devcode.env');
+        process.env.HRMS_ENV_PATH = envFile;
+    });
+
+    afterAll(() => {
+        delete process.env.HRMS_ENV_PATH;
+    });
+
+    afterEach(() => {
+        delete process.env.HRMS_DEV_MODE;
+        delete process.env.HRMS_DEV_CODE_HASH;
+        try { fs.rmSync(envFile, { force: true }); } catch { /* ignore */ }
+    });
+
+    test('أول إعداد: يرفض كوداً ضعيفاً ثم ينشئ كوداً قوياً', async () => {
+        const enable = H.get('app:enableDevMode');
+        expect(typeof enable).toBe('function');
+
+        const weak = await enable(null, '123');
+        expect(weak.success).toBe(false);
+        expect(weak.message).toContain('6 أحرف');
+
+        const ok = await enable(null, 'DevCode2026');
+        expect(ok.success).toBe(true);
+
+        // التفعيل فوري (بلا إعادة تشغيل) + محفوظ في .env مشفراً
+        expect((await H.get('app:devState')()).devMode).toBe(true);
+        expect((await H.get('app:devState')()).hasCode).toBe(true);
+        const envContent = fs.readFileSync(envFile, 'utf8');
+        expect(envContent).toContain('HRMS_DEV_CODE_HASH=');
+        expect(envContent).not.toContain('DevCode2026'); // لا يُخزَّن كنص صريح
+        expect(envContent).toContain('HRMS_DEV_MODE=1');
+    });
+
+    test('الكود الخطأ مرفوض والصحيح يفتح', async () => {
+        await H.get('app:enableDevMode')(null, 'DevCode2026'); // إعداد الكود
+        delete process.env.HRMS_DEV_MODE;
+
+        const wrong = await H.get('app:enableDevMode')(null, 'wrong-code-99');
+        expect(wrong.success).toBe(false);
+        expect(wrong.message).toContain('غير صحيح');
+        expect((await H.get('app:devState')()).devMode).toBe(false);
+
+        const ok = await H.get('app:enableDevMode')(null, 'DevCode2026');
+        expect(ok.success).toBe(true);
+        expect((await H.get('app:devState')()).devMode).toBe(true);
+    });
+
+    test('بعد التفعيل تعمل قنوات الإدارة فوراً', async () => {
+        await H.get('app:enableDevMode')(null, 'DevCode2026');
+        const state = await H.get('subscriptions:getState')();
+        expect(state.devOnly).toBeUndefined();
+        expect(state).toHaveProperty('plans');
     });
 });
 
