@@ -1330,6 +1330,10 @@
                 if (window.electronAPI && window.electronAPI.getDevState) {
                     const s = await window.electronAPI.getDevState();
                     dev = !!(s && s.devMode);
+                } else {
+                    // وضع المتصفح (عرض تجريبي): ?dev=1 في الرابط أو localStorage
+                    dev = /(?:\?|&)dev=1(?:&|$)/.test(window.location.search || '')
+                        || localStorage.getItem('hrms_dev_mode') === '1';
                 }
             } catch { /* غير متاح — افتراضياً ليس مطور */ }
             window.__devMode = dev;
@@ -1366,6 +1370,8 @@
                     badge.style.cssText = 'background:#7c3aed;color:#fff;font-size:11px;padding:3px 10px;border-radius:12px;margin-inline-start:8px;white-space:nowrap;';
                     nameEl.parentElement.appendChild(badge);
                 }
+                // 🛠️ تحميل بيانات أداة المطور فوراً (الشارات + البطاقة + جاهزية اللوحة)
+                await loadSubscriptions();
             }
             return dev;
         }
@@ -2836,7 +2842,7 @@
 
         function openLicenseServer() {
             const withApi = window.electronAPI && window.electronAPI.subscriptions;
-            const tier = document.getElementById('settingSubscriptionTier')?.value || settings.subscriptionTier || 'starter';
+            const isDev = window.__devMode === true;
 
             // جلب الحالة الحالية إن وُجد خادم
             const render = (remote) => {
@@ -2844,15 +2850,35 @@
                 const proofInfo = r.payload
                     ? `<div style="color:#16a34a;">✅ توثيق مُوقَّع صالح — جهاز: <code>${(r.pcId || '').slice(0, 12)}…</code> — ينتهي: <strong>${r.payload.e ? new Date(r.payload.e).toLocaleDateString('ar-EG') : 'بدون انتهاء'}</strong></div>`
                     : `<div style="color:#d97706;">⚠️ لا يوجد تفعيل عن بُعد على هذا الجهاز بعد</div>`;
+                const graceDays = r.payload && r.payload.g && r.payload.u
+                    ? Math.max(1, Math.round((new Date(r.payload.g) - new Date(r.payload.u)) / 86400000))
+                    : 7;
+
+                // قسم أداة المطور (وضع المطور فقط)
+                const devSection = isDev ? `
+                <div style="background:#f5f3ff;border:1px solid #c4b5fd;padding:10px 12px;border-radius:8px;margin-bottom:14px;">
+                    <strong style="font-size:13px;">👨‍💻 أداة المطور</strong>
+                    <div style="font-size:12px;color:#5b21b6;margin:6px 0 8px;">
+                        التراخيص المحلية: <strong>${(subsState && subsState.licenses ? subsState.licenses.length : 0)}</strong>
+                        | النشطة: <strong>${(subsState && subsState.stats ? subsState.stats.active : 0)}</strong>
+                        | بانتظار التفعيل: <strong>${(subsState && subsState.stats ? subsState.stats.pending : 0)}</strong>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal();showPage('subscriptions');">🗂️ فتح لوحة إدارة التراخيص</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal();openLicenseModal();">➕ إصدار ترخيص جديد</button>
+                    </div>
+                </div>` : '';
+
                 document.getElementById('modalContent').innerHTML = `
             <div class="modal-header">
-                <h3>🛡️ بوابة التراخيص — التحقق عن بُعد</h3>
+                <h3>${isDev ? '👨‍💻 أداة المطور — تفعيل الاشتراكات' : '🛡️ بوابة التراخيص — التحقق عن بُعد'}</h3>
                 <button class="modal-close" onclick="closeModal()">&times;</button>
             </div>
             <div class="modal-body">
+                ${devSection}
                 <div style="background:#eff6ff;border:1px solid #bfdbfe;padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px;">
                     🔐 التفعيل مرتبط بهذا الجهاز، والتوثيق مُوقَّع رقمياً (ECDSA) من خادم التراخيص.
-                    يعمل التطبيق دون إنترنت لمدة <strong>${'7'} أيام</strong> ثم يتطلب اتصالاً واحداً للتحقق.
+                    يعمل التطبيق دون إنترنت لمدة <strong>${graceDays} أيام</strong> ثم يتطلب اتصالاً واحداً للتحقق.
                 </div>
                 <div class="form-group">
                     <label>🌐 عنوان خادم التراخيص (HTTPS)</label>
