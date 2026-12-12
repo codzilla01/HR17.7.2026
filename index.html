@@ -1012,6 +1012,8 @@
                 <div style="display:flex;align-items:center;gap:12px; flex-wrap: wrap;">
                     <span class="session-indicator"><span class="dot"></span> جلسة نشطة</span>
                     <button class="notification-center-btn" onclick="openNotificationCenter()" aria-label="التنبيهات">🔔<span class="badge-count" id="totalBadge" style="display:none;">0</span></button>
+                    <button id="btnDevPanel" onclick="openDevPanel()" title="لوحة الاشتراكات والتفعيل (أدوات المطور)"
+                        style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;padding:9px 16px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(124,58,237,.35);">💳 الاشتراكات</button>
                     <div class="user-info"><span id="currentUserName">المسؤول</span><div class="avatar">A</div><button class="btn-logout" onclick="confirmLogout()">🚪 خروج</button></div>
                 </div>
             </div>
@@ -1322,6 +1324,115 @@
         // ==================== دخول الإدارة (خادم + تغيير إجباري أول مرة) ====================
         let pendingCredsToken = null;
         let forcedCredsOpen = false;
+
+        // ==================== الزر الظاهر لأداة المطور (لوحة الاشتراكات) ====================
+        async function openDevPanel() {
+            // وضع المطور مفعّل → افتح اللوحة مباشرة
+            if (window.__devMode === true) {
+                showPage('subscriptions');
+                return;
+            }
+
+            // وضع المتصفح (عرض تجريبي): كود يُحفظ محلياً
+            if (!window.electronAPI || !window.electronAPI.enableDevMode) {
+                let hasLocal = !!localStorage.getItem('hrms_dev_code_hash');
+                renderDevCodeModal(hasLocal, async (code, confirmCode) => {
+                    const hash = await sha256Hex(code);
+                    if (!hash) return 'تعذر التشفير في هذا السياق — استخدم التطبيق المكتبي';
+                    const stored = localStorage.getItem('hrms_dev_code_hash');
+                    if (stored) {
+                        if (hash !== stored) return 'كود المطور غير صحيح';
+                    } else {
+                        if (code.length < 6) return 'أنشئ كود مطور قوياً (6 أحرف على الأقل)';
+                        if (code !== confirmCode) return 'الكودان غير متطابقين';
+                        localStorage.setItem('hrms_dev_code_hash', hash);
+                    }
+                    localStorage.setItem('hrms_dev_mode', '1');
+                    await applyDevMode();
+                    showPage('subscriptions');
+                    showToast('👨‍💻 تم تفعيل وضع المطور', 'success');
+                    return null;
+                });
+                return;
+            }
+
+            // التطبيق المكتبي: التحقق في الخلفية (الكود يُنشأ أول مرة ويُحفظ مشفراً في .env)
+            let hasCode = false;
+            try {
+                const s = await window.electronAPI.getDevState();
+                hasCode = !!(s && s.hasCode);
+            } catch { /* افتراضياً إنشاء كود */ }
+
+            renderDevCodeModal(hasCode, async (code, confirmCode) => {
+                if (!hasCode) {
+                    if (code.length < 6) return 'أنشئ كود مطور قوياً (6 أحرف على الأقل)';
+                    if (code !== confirmCode) return 'الكودان غير متطابقين';
+                }
+                const res = await window.electronAPI.enableDevMode(code);
+                if (!res || !res.success) return (res && res.message) || 'تعذر التفعيل';
+                closeModal();
+                await applyDevMode();
+                showPage('subscriptions');
+                showToast('✅ ' + res.message, 'success');
+                return null;
+            });
+        }
+
+        function renderDevCodeModal(hasCode, onSubmit) {
+            document.getElementById('modalContent').innerHTML = `
+            <div class="modal-header">
+                <h3>👨‍💻 ${hasCode ? 'دخول وضع المطور' : 'إعداد أداة المطور'}</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="background:#f5f3ff;border:1px solid #c4b5fd;padding:10px 12px;border-radius:8px;font-size:13px;margin-bottom:14px;">
+                    🔐 لوحة الاشتراكات والتفعيل <strong>للمطور فقط</strong> — ${hasCode
+                        ? 'أدخل كود المطور لفتح الأداة.'
+                        : 'أول إعداد: أنشئ كود مطور الآن واحفظه في مكان آمن — يُخزَّن مشفراً ولا يمكن استرجاعه.'}
+                </div>
+                <form onsubmit="submitDevCode(event)">
+                    <div class="form-group">
+                        <label>${hasCode ? '🔑 كود المطور' : '🆕 كود المطور الجديد (6 أحرف على الأقل)'}</label>
+                        <input type="password" id="devCodeInput" required minlength="6" autocomplete="off" autofocus>
+                    </div>
+                    ${hasCode ? '' : `
+                    <div class="form-group">
+                        <label>🔁 تأكيد الكود</label>
+                        <input type="password" id="devCodeConfirm" required minlength="6" autocomplete="off">
+                    </div>`}
+                    <div id="devCodeError" style="color:var(--danger);font-size:13px;display:none;margin-bottom:10px;"></div>
+                    <div class="form-actions" style="display:flex;gap:8px;justify-content:flex-end;">
+                        <button type="button" class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+                        <button type="submit" class="btn btn-primary">${hasCode ? '🔓 فتح الأداة' : '✅ إنشاء وفتح'}</button>
+                    </div>
+                </form>
+            </div>`;
+            window.__devCodeSubmit = onSubmit;
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        async function submitDevCode(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('devCodeError');
+            const fail = (m) => { errEl.textContent = '❌ ' + m; errEl.style.display = 'block'; };
+            errEl.style.display = 'none';
+            const code = document.getElementById('devCodeInput').value;
+            const confirmEl = document.getElementById('devCodeConfirm');
+            const confirmCode = confirmEl ? confirmEl.value : code;
+            try {
+                const err = await window.__devCodeSubmit(code, confirmCode);
+                if (err) fail(err);
+            } catch (err) {
+                fail('خطأ غير متوقع: ' + (err.message || err));
+            }
+        }
+
+        async function sha256Hex(text) {
+            try {
+                const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+                return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+            } catch { return null; }
+        }
 
         // ---------- وضع المطور: إظهار/إخفاء اللوحات الحساسة (الاشتراكات والتراخيص) ----------
         async function applyDevMode() {

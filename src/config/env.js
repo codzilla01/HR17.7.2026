@@ -10,6 +10,8 @@ const os = require('os');
  * - خارج ذلك (تطوير/اختبارات): جذر المشروع
  */
 function resolveEnvPath() {
+    // مسار مخصص (اختبارات/نشر مخصص) — يتجاوز كل الافتراضات
+    if (process.env.HRMS_ENV_PATH) return process.env.HRMS_ENV_PATH;
     try {
         if (process.versions.electron) {
             const { app } = require('electron');
@@ -63,9 +65,16 @@ function writeEnvKey(key, value, envPath = resolveEnvPath()) {
         const dir = path.dirname(envPath);
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
-        const line = `${key}=${value}\n`;
+        // دمج مع المفاتيح الحالية — لا يُمسح ملف .env أبداً
+        let content = '';
+        if (fs.existsSync(envPath)) content = fs.readFileSync(envPath, 'utf8');
+        const lines = content.split(/\r?\n/).filter((l) => l.trim() !== '');
+        const prefix = key + '=';
+        const next = lines.filter((l) => !l.startsWith(prefix));
+        next.push(`${key}=${value}`);
+
         const tmp = `${envPath}.${process.pid}.tmp`;
-        fs.writeFileSync(tmp, line, { mode: 0o600 });
+        fs.writeFileSync(tmp, next.join('\n') + '\n', { mode: 0o600 });
         fs.renameSync(tmp, envPath); // ذرّي على POSIX/Windows
         return true;
     } catch (e) {

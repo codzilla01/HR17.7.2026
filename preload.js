@@ -60,6 +60,7 @@ const api = {
     getSettings: () => ipcRenderer.invoke('getSettings'),
     saveSettings: (settings) => ipcRenderer.invoke('saveSettings', settings),
     getDevState: () => ipcRenderer.invoke('app:devState'),
+    enableDevMode: (code) => ipcRenderer.invoke('app:enableDevMode', code),
 
     // -------------------- التدريب والأصول --------------------
     getTrainings: () => ipcRenderer.invoke('getTrainings'),

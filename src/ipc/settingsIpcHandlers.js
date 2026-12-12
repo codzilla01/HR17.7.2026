@@ -19,12 +19,41 @@ function setupSettingsHandlers() {
     };
 
     // حالة وضع المطور — لعرض/إخفاء اللوحات الحساسة في الواجهة
-    const devState = async () => ({ devMode: isDevMode() });
+    const devState = async () => ({
+        devMode: isDevMode(),
+        hasCode: !!process.env.HRMS_DEV_CODE_HASH
+    });
+
+    // تفعيل وضع المطور من الزر الظاهر (بكود المطور — يُنشأ أول مرة ويُحفظ مشفراً)
+    const enableDevMode = async (event, code) => {
+        const crypto = require('crypto');
+        const { writeEnvKey } = require('../config/env');
+        const raw = String(code || '');
+        const hash = crypto.createHash('sha256').update(raw).digest('hex');
+        const configured = process.env.HRMS_DEV_CODE_HASH || '';
+
+        if (configured) {
+            if (!raw || hash !== configured) {
+                return { success: false, message: 'كود المطور غير صحيح' };
+            }
+        } else {
+            if (raw.length < 6) {
+                return { success: false, message: 'أنشئ كود مطور قوياً (6 أحرف على الأقل) — يُحفظ مشفراً ولا يمكن استرجاعه' };
+            }
+            process.env.HRMS_DEV_CODE_HASH = hash;
+            try { writeEnvKey('HRMS_DEV_CODE_HASH', hash); } catch { /* القرص محمي — يكفي للجلسة */ }
+        }
+
+        process.env.HRMS_DEV_MODE = '1';
+        try { writeEnvKey('HRMS_DEV_MODE', '1'); } catch { /* يكفي للجلسة */ }
+        return { success: true, message: 'تم تفعيل وضع المطور — لوحة الاشتراكات مفتوحة الآن' };
+    };
 
     // قنوات preload الجذري
     ipcMain.handle('getSettings', get);
     ipcMain.handle('saveSettings', save);
     ipcMain.handle('app:devState', devState);
+    ipcMain.handle('app:enableDevMode', enableDevMode);
 
     // قنوات اسماوية
     ipcMain.handle('settings:getSettings', get);
