@@ -111,8 +111,9 @@ async function main() {
     for (const emp of employees) {
         await prisma.employee.upsert({
             where: { code: emp.code },
-            update: { ...emp },
-            create: emp
+            // إعادة ضبط صريحة: كلمة المرور التجريبية (123456) + تغيير إجباري عند كل تهيئة
+            update: { ...emp, passwordHash: null, mustChangeCredentials: true },
+            create: { ...emp, passwordHash: null, mustChangeCredentials: true }
         });
     }
     console.log(`✅ الموظفين: ${employees.length}`);

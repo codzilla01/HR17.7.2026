@@ -55,7 +55,9 @@ function createWindow() {
         }
     });
 
-    win.loadFile(path.join(__dirname, '../../index.html'));
+    // نسخة الموظف تبدأ من بوابة الخدمة الذاتية مباشرة
+    const { getEntryHtml } = require('../config/edition');
+    win.loadFile(path.join(__dirname, '../../', getEntryHtml()));
     win.maximize();
     return win;
 }

@@ -18,14 +18,19 @@ function setupSettingsHandlers() {
         return await SettingsService.saveSettings(settings);
     };
 
-    // حالة وضع المطور — لعرض/إخفاء اللوحات الحساسة في الواجهة
+    // حالة وضع المطور + نوع النسخة — لعرض/إخفاء اللوحات الحساسة في الواجهة
     const devState = async () => ({
         devMode: isDevMode(),
-        hasCode: !!process.env.HRMS_DEV_CODE_HASH
+        hasCode: !!process.env.HRMS_DEV_CODE_HASH,
+        edition: require('../config/edition').getEdition()
     });
 
     // تفعيل وضع المطور من الزر الظاهر (بكود المطور — يُنشأ أول مرة ويُحفظ مشفراً)
     const enableDevMode = async (event, code) => {
+        // أدوات المطور متاحة في نسخة المطور فقط
+        if (!require('../config/edition').isDeveloperEdition()) {
+            return { success: false, message: '🚫 أدوات المطور غير متاحة في هذه النسخة' };
+        }
         const crypto = require('crypto');
         const { writeEnvKey } = require('../config/env');
         const raw = String(code || '');

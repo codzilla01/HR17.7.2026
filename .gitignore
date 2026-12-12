@@ -15,3 +15,4 @@ npm-debug.log*
 # أنظمة التشغيل
 .DS_Store
 Thumbs.db
+editions/

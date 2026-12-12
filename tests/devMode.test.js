@@ -117,8 +117,9 @@ describe('الزر الظاهر: تفعيل وضع المطور بكود الم�
     });
 
     test('الكود الخطأ مرفوض والصحيح يفتح', async () => {
-        await H.get('app:enableDevMode')(null, 'DevCode2026'); // إعداد الكود
-        delete process.env.HRMS_DEV_MODE;
+        // إعداد الكود مباشرة (سيناريو جهاز العميل: كود موجود ووضع المطور مطفأ)
+        const crypto = require('crypto');
+        process.env.HRMS_DEV_CODE_HASH = crypto.createHash('sha256').update('DevCode2026').digest('hex');
 
         const wrong = await H.get('app:enableDevMode')(null, 'wrong-code-99');
         expect(wrong.success).toBe(false);
@@ -135,6 +136,34 @@ describe('الزر الظاهر: تفعيل وضع المطور بكود الم�
         const state = await H.get('subscriptions:getState')();
         expect(state.devOnly).toBeUndefined();
         expect(state).toHaveProperty('plans');
+    });
+
+    test('أدوات المطور مرفوضة في نسخة المسؤول/الموظف', async () => {
+        const prev = process.env.HRMS_EDITION;
+        process.env.HRMS_EDITION = 'admin';
+        const res = await H.get('app:enableDevMode')(null, 'any-code-123');
+        expect(res.success).toBe(false);
+        expect(res.message).toContain('غير متاحة');
+
+        // devState يعلن نوع النسخة
+        const s = await H.get('app:devState')();
+        expect(s.edition).toBe('admin');
+
+        process.env.HRMS_EDITION = prev || 'developer';
+    });
+
+    test('نظام النسخ: نقطة الدخول لكل نسخة', () => {
+        const { getEntryHtml, isDeveloperEdition } = require('../src/config/edition');
+        const prev = process.env.HRMS_EDITION;
+        process.env.HRMS_EDITION = 'employee';
+        expect(getEntryHtml()).toBe('Portal.html');
+        expect(isDeveloperEdition()).toBe(false);
+        process.env.HRMS_EDITION = 'admin';
+        expect(getEntryHtml()).toBe('index.html');
+        expect(isDeveloperEdition()).toBe(false);
+        process.env.HRMS_EDITION = 'developer';
+        expect(isDeveloperEdition()).toBe(true);
+        process.env.HRMS_EDITION = prev || 'developer';
     });
 });
 

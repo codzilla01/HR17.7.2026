@@ -1449,6 +1449,15 @@
             } catch { /* غير متاح — افتراضياً ليس مطور */ }
             window.__devMode = dev;
 
+            // زر أداة المطور ظاهر في نسخة المطور فقط
+            const devBtn = document.getElementById('btnDevPanel');
+            let edition = 'developer';
+            try {
+                const s = await window.electronAPI?.getDevState?.();
+                if (s && s.edition) edition = s.edition;
+            } catch { /* افتراضي */ }
+            if (devBtn) devBtn.style.display = edition === 'developer' ? '' : 'none';
+
             // العنصر الجانبي: 💳 الاشتراكات والتفعيل
             const nav = document.querySelector('[data-page="subscriptions"]');
             if (nav) {
