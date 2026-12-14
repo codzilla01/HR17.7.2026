@@ -1,0 +1,14 @@
+version: "3.8"
+services:
+  license-server:
+    build: .
+    container_name: hrms-license-server
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./data:/app/data   # قاعدة التراخيص + المفاتيح (مستمرة)
+    environment:
+      - PORT=4000
+      - GRACE_DAYS=7
+      - NODE_ENV=production
