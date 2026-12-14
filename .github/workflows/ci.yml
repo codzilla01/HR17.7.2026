@@ -1,0 +1,33 @@
+name: CI — اختبارات وبناء النسخ
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: تثبيت التبعيات
+        run: npm install --no-audit --no-fund
+
+      - name: الاختبارات (Jest)
+        run: npx jest --ci
+
+      - name: بناء النسخ الثلاث
+        run: node scripts/build-editions.js
+
+      - name: رفع النسخ الجاهزة
+        uses: actions/upload-artifact@v4
+        with:
+          name: hrms-editions
+          path: editions/*.zip
+          retention-days: 30

@@ -1,0 +1,37 @@
+name: Release — إصدار موقّع
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: تثبيت التبعيات
+        run: npm install --no-audit --no-fund
+
+      - name: الاختبارات
+        run: npx jest --ci
+
+      - name: البناء والتوقيع الرقمي
+        run: npm run dist:win
+        env:
+          # ⚠️ ضع الشهادة وكلمتها في Repository Secrets (راجع docs/SIGNING.md)
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+
+      - name: إنشاء الإصدار
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.exe
+            editions/*.zip
+          generate_release_notes: true
