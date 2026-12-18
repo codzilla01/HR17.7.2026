@@ -16,10 +16,10 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: تثبيت التبعيات
+      - name: تثبيت تبعيات تطبيق Electron
         run: npm install --no-audit --no-fund
 
-      - name: الاختبارات (Jest)
+      - name: اختبارات تطبيق Electron
         run: npx jest --ci
 
       - name: بناء النسخ الثلاث
@@ -31,3 +31,23 @@ jobs:
           name: hrms-editions
           path: editions/*.zip
           retention-days: 30
+
+      - name: تثبيت تبعيات Cloud API
+        working-directory: cloud-api
+        run: npm install --no-audit --no-fund
+
+      - name: التحقق من مخطط PostgreSQL وتوليد Prisma Client
+        working-directory: cloud-api
+        env:
+          DATABASE_URL: postgresql://hrms:ci-password@localhost:5432/hrms_cloud?schema=public
+        run: npx prisma validate && npx prisma generate
+
+      - name: اختبارات Cloud API
+        working-directory: cloud-api
+        run: npm test -- --passWithNoTests
+
+      - name: بناء Cloud API
+        working-directory: cloud-api
+        env:
+          JWT_ACCESS_SECRET: ci-only-not-a-production-secret-32-bytes-minimum
+        run: npm run build
