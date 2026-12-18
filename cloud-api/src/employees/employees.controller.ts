@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, UseGuards, ForbiddenException } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { IsOptional, IsString, MinLength } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.module';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -18,8 +18,13 @@ export class EmployeesController {
     return this.prisma.employee.findMany({ where: { tenantId: requireTenant(req) }, orderBy: { name: 'asc' } });
   }
   @Post()
-  create(@Req() req: AuthenticatedRequest, @Body() dto: CreateEmployeeDto) {
+  async create(@Req() req: AuthenticatedRequest, @Body() dto: CreateEmployeeDto) {
     if (!req.user?.permissions.includes('employees:create')) throw new ForbiddenException();
-    return this.prisma.employee.create({ data: { ...dto, tenantId: requireTenant(req) } });
+    const tenantId = requireTenant(req);
+    if (dto.branchId) {
+      const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, tenantId }, select: { id: true } });
+      if (!branch) throw new BadRequestException('Branch does not belong to this tenant');
+    }
+    return this.prisma.employee.create({ data: { ...dto, tenantId } });
   }
 }
