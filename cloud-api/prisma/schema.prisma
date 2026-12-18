@@ -7,8 +7,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum TenantStatus { ACTIVE SUSPENDED TRIAL }
-enum UserStatus { ACTIVE INVITED DISABLED }
+enum TenantStatus {\n  ACTIVE\n  SUSPENDED\n  TRIAL\n}
+enum UserStatus {\n  ACTIVE\n  INVITED\n  DISABLED\n}
 
 model Tenant {
   id        String       @id @default(uuid()) @db.Uuid
