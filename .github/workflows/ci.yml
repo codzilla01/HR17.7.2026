@@ -65,8 +65,13 @@ jobs:
       - name: إنشاء دور تطبيق محدود لا يتجاوز RLS
         working-directory: cloud-api
         env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: hrms_cloud
           APP_DB_PASSWORD: hrms_app_ci_password
-        run: psql "$DATABASE_URL" -v app_password="$APP_DB_PASSWORD" -f scripts/ci-create-app-role.sql
+        run: psql -v app_password="$APP_DB_PASSWORD" -f scripts/ci-create-app-role.sql
 
       - name: اختبارات Cloud API وعزل الشركات على PostgreSQL فعلي
         working-directory: cloud-api
