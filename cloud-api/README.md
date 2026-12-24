@@ -28,7 +28,7 @@ API prefix: `/api/v1`.
 - PostgreSQL RLS is enabled and forced on Branch, User, Employee, Role, UserRole, RolePermission, AuditLog and RefreshSession.
 - Composite foreign keys bind employee-to-branch and user-to-role relationships to the same tenant.
 - The runtime database role must be NOSUPERUSER and NOBYPASSRLS. Table owners and superusers can bypass ordinary RLS protections; use a separate migration owner and restricted application role.
-- The Tenant directory table is intentionally not RLS-protected so login can resolve a tenant slug before authentication. Unauthenticated queries select only the tenant ID and status; authenticated tenant profile reads are selected and scoped.
+- The Tenant directory table is intentionally not RLS-protected so login can resolve a tenant slug before authentication. Unauthenticated queries select only the tenant ID and status; authenticated tenant profile reads are scoped by the verified tenant ID.
 
 ## Security controls
 
@@ -46,11 +46,11 @@ Helmet headers, allow-listed credentialed CORS, DTO validation with unknown-fiel
 
 ## Validation
 
-CI starts an ephemeral PostgreSQL service, deploys migrations with a privileged role, then runs tenant isolation tests with a separate NOSUPERUSER/NOBYPASSRLS application role. The tests cover cross-tenant reads, writes, employee/branch foreign keys and role assignments.
+The PostgreSQL integration suite is enabled when `DATABASE_URL` points to a dedicated non-superuser, NOBYPASSRLS application role after migrations are deployed. It covers cross-tenant reads, writes, employee/branch foreign keys and role assignments. Without a database URL, that suite is explicitly skipped; unit tests and Prisma validation remain runnable.
 
 ## Remaining before production
 
-MFA/TOTP, password reset and invitation flows, admin-managed authVersion increments, audit retention/immutability controls, secret-manager integration, backup/restore drills, production migration review and independent penetration testing are still required.
+MFA/TOTP, password reset and invitation flows, admin-managed authVersion increments, audit retention/immutability controls, shared Redis-backed rate-limit storage for multi-instance deployments, secret-manager integration, backup/restore drills, production migration review and independent penetration testing are still required.
 
 ## Compatibility
 
