@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
 const prisma = new PrismaClient();
 
-async function asTenant<T>(tenantId: string, work: (tx: any) => Promise<T>): Promise<T> {
+async function asTenant(tenantId: string, work: (tx: any) => Promise<any>): Promise<any> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
     return work(tx);
