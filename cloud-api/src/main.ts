@@ -13,10 +13,7 @@ async function bootstrap() {
   app.use(helmet());
   app.use(cookieParser());
   app.enableCors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error('Origin is not allowed by CORS'));
-    },
+    origin: allowedOrigins.length > 0 ? allowedOrigins : false,
     credentials: true,
   });
   app.enableShutdownHooks();
