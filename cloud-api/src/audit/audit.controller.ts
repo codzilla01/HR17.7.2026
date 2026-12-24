@@ -9,6 +9,11 @@ export class AuditController {
   @Get()
   list(@Req() req: AuthenticatedRequest) {
     if (!req.user?.permissions.includes('audit:read')) throw new ForbiddenException();
-    return this.prisma.auditLog.findMany({ where: { tenantId: requireTenant(req) }, orderBy: { createdAt: 'desc' }, take: 100 });
+    const tenantId = requireTenant(req);
+    return this.prisma.withTenant(tenantId, (tx) =>
+      tx.auditLog.findMany({
+        where: { tenantId }, orderBy: { createdAt: 'desc' }, take: 100,
+      }),
+    );
   }
 }
