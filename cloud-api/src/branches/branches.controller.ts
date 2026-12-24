@@ -14,11 +14,23 @@ export class BranchesController {
   constructor(private readonly prisma: PrismaService) {}
   @Get()
   list(@Req() req: AuthenticatedRequest) {
-    return this.prisma.branch.findMany({ where: { tenantId: requireTenant(req) }, orderBy: { name: 'asc' } });
+    return this.prisma.withTenant(requireTenant(req), (tx) =>
+      tx.branch.findMany({ where: { tenantId: requireTenant(req) }, orderBy: { name: 'asc' } }),
+    );
   }
   @Post()
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateBranchDto) {
     if (!req.user?.permissions.includes('branches:create')) throw new ForbiddenException();
-    return this.prisma.branch.create({ data: { ...dto, tenantId: requireTenant(req) } });
+    const tenantId = requireTenant(req);
+    return this.prisma.withTenant(tenantId, async (tx) => {
+      const branch = await tx.branch.create({ data: { ...dto, tenantId } });
+      await tx.auditLog.create({
+        data: {
+          tenantId, actorId: req.user!.id, action: 'CREATE', resource: 'Branch',
+          resourceId: branch.id, ipAddress: req.ip,
+        },
+      });
+      return branch;
+    });
   }
 }
