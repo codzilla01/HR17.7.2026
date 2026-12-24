@@ -16,7 +16,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   ): Promise<T> {
     if (!tenantId) throw new Error('Tenant context is required');
     return this.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+      await tx.$queryRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
       return work(tx);
     });
   }
