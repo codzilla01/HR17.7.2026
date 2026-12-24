@@ -5,7 +5,7 @@ const prisma = new PrismaClient();
 
 async function asTenant<T>(tenantId: string, work: (tx: any) => Promise<T>): Promise<T> {
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
+    await tx.$queryRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
     return work(tx);
   });
 }
