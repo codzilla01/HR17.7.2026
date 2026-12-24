@@ -50,4 +50,5 @@ jobs:
         working-directory: cloud-api
         env:
           JWT_ACCESS_SECRET: ci-only-not-a-production-secret-32-bytes-minimum
+          JWT_REFRESH_SECRET: ci-only-distinct-refresh-secret-32-bytes
         run: npm run build
