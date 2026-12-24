@@ -11,7 +11,12 @@ import { JwtAuthGuard } from './jwt-auth.guard';
     inject: [ConfigService],
     useFactory: (config: ConfigService) => ({
       secret: config.getOrThrow<string>('JWT_ACCESS_SECRET'),
-      signOptions: { expiresIn: config.get<string>('JWT_ACCESS_TTL') ?? '15m' },
+      signOptions: {
+        expiresIn: (config.get<string>('JWT_ACCESS_TTL') ?? '10m') as any,
+        algorithm: 'HS256',
+        issuer: 'hrms-cloud-api',
+        audience: 'hrms-cloud',
+      },
     }),
   })],
   controllers: [AuthController],

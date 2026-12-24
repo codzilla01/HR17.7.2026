@@ -8,6 +8,24 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hrms_cloud
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hrms_cloud"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hrms_cloud?schema=public
+      JWT_ACCESS_SECRET: ci-access-secret-only-not-for-production-32chars
+      JWT_REFRESH_SECRET: ci-refresh-secret-distinct-not-for-production-32chars
     steps:
       - uses: actions/checkout@v4
 
@@ -38,16 +56,29 @@ jobs:
 
       - name: التحقق من مخطط PostgreSQL وتوليد Prisma Client
         working-directory: cloud-api
-        env:
-          DATABASE_URL: postgresql://hrms:ci-password@localhost:5432/hrms_cloud?schema=public
         run: npx prisma validate && npx prisma generate
 
-      - name: اختبارات Cloud API
+      - name: تطبيق ترحيلات PostgreSQL
         working-directory: cloud-api
+        run: npx prisma migrate deploy
+
+      - name: إنشاء دور تطبيق محدود لا يتجاوز RLS
+        working-directory: cloud-api
+        env:
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: hrms_cloud
+          APP_DB_PASSWORD: hrms_app_ci_password
+        run: psql -v app_password="$APP_DB_PASSWORD" -f scripts/ci-create-app-role.sql
+
+      - name: اختبارات Cloud API وعزل الشركات على PostgreSQL فعلي
+        working-directory: cloud-api
+        env:
+          DATABASE_URL: postgresql://hrms_app:hrms_app_ci_password@localhost:5432/hrms_cloud?schema=public
         run: npm test -- --passWithNoTests
 
       - name: بناء Cloud API
         working-directory: cloud-api
-        env:
-          JWT_ACCESS_SECRET: ci-only-not-a-production-secret-32-bytes-minimum
         run: npm run build
