@@ -2,6 +2,8 @@ import { UnauthorizedException } from '@nestjs/common';
 import { AuthService } from '../src/auth/auth.service';
 import * as bcrypt from 'bcryptjs';
 
+jest.mock('bcryptjs', () => ({ compare: jest.fn() }));
+
 describe('AuthService refresh-token lifecycle', () => {
   const tenantId = '11111111-1111-4111-8111-111111111111';
   const userId = '22222222-2222-4222-8222-222222222222';
@@ -111,10 +113,8 @@ describe('AuthService login', () => {
       get: jest.fn().mockReturnValue('10m'),
     };
     service = new AuthService(prisma, jwt, config);
-    jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
+    (bcrypt.compare as jest.Mock).mockReset().mockResolvedValue(true);
   });
-
-  afterEach(() => jest.restoreAllMocks());
 
   it('authenticates within the selected tenant and stores only a refresh-token hash', async () => {
     tx.user.findUnique.mockResolvedValue({
