@@ -33,6 +33,26 @@ jobs:
           name: cloud-api-npm-audit
           path: cloud-api/npm-audit.json
           retention-days: 7
+      - name: Print actionable vulnerability details
+        if: always()
+        run: |
+          node <<'NODE'
+          const report = require('./npm-audit.json');
+          const counts = report.metadata?.vulnerabilities || {};
+          console.log('Vulnerability totals:', JSON.stringify(counts));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log(JSON.stringify({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable,
+              via: item.via.map(v => typeof v === 'string' ? v : {
+                name: v.name, title: v.title, url: v.url, range: v.range
+              })
+            }));
+          }
+          NODE
       - name: Fail on high or critical vulnerabilities
         if: steps.audit.outcome == 'failure'
         run: |
