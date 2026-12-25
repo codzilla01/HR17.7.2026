@@ -146,7 +146,19 @@ describe('AuthService login', () => {
     expect(tx.refreshSession.create).not.toHaveBeenCalled();
   });
 
-  it('rejects inactive users and incorrect passwords without creating a session', async () => {
+
+  it('rejects an incorrect password without creating a refresh session', async () => {
+    tx.user.findUnique.mockResolvedValue({
+      id: userId, tenantId, passwordHash: 'bcrypt-hash', status: 'ACTIVE',
+      authVersion: 0, userRoles: [],
+    });
+    (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+    await expect(service.login('owner@example.test', 'wrong-password', 'tenant-a'))
+      .rejects.toBeInstanceOf(UnauthorizedException);
+    expect(tx.refreshSession.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects inactive users without creating a session', async () => {
     tx.user.findUnique.mockResolvedValue({
       id: userId, tenantId, passwordHash: 'bcrypt-hash', status: 'DISABLED',
       authVersion: 0, userRoles: [],
