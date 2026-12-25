@@ -42,6 +42,15 @@ function setupSubscriptionHandlers() {
 
     // ---------- التحقق عن بُعد (خادم التراخيص) — متاح للعميل ----------
     // هذه القنوات لا تملك أي صلاحية إدارة: الخادم يتحقق من كل شيء (توقيع ECDSA + ربط بالجهاز)
+    setupRemoteLicenseHandlers();
+}
+
+/**
+ * قنوات التفعيل عن بُعد فقط — تُسجَّل في نظام العميل.
+ * لوحة الاشتراكات والتفعيل (الإدارة) منفصلة في أداة المطور (dev-console/) —
+ * نظام العميل لا يسجّل قنوات الإدارة إطلاقاً.
+ */
+function setupRemoteLicenseHandlers() {
     ipcMain.handle('subscriptions:activateRemote', async (event, licenseKey, serverUrl) =>
         await SubscriptionService.activateRemote(licenseKey, serverUrl));
 
@@ -51,4 +60,5 @@ function setupSubscriptionHandlers() {
     ipcMain.handle('subscriptions:remoteState', async () =>
         await SubscriptionService.getRemoteState());
 }
-module.exports = { setupSubscriptionHandlers, DEV_ONLY_MSG };
+
+module.exports = { setupSubscriptionHandlers, setupRemoteLicenseHandlers, DEV_ONLY_MSG };

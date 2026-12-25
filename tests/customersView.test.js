@@ -1,11 +1,11 @@
-// اختبارات منطق «متابعة العملاء» — يُستخرج من index.html ويُختبر مباشرة (بلا DOM)
+// اختبارات منطق «متابعة العملاء» — يُستخرج من أداة المطور المستقلة (dev-console/DevConsole.html) ويُختبر مباشرة (بلا DOM)
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'dev-console', 'DevConsole.html'), 'utf8');
 const start = html.indexOf('function buildCustomers()');
 const end = html.indexOf('function renderCustomers()');
-if (start < 0 || end < 0 || end <= start) throw new Error('buildCustomers غير موجودة في index.html');
+if (start < 0 || end < 0 || end <= start) throw new Error('buildCustomers غير موجودة في أداة المطور (DevConsole.html)');
 const buildSrc = html.slice(start, end);
 
 function runBuild(subsState) {

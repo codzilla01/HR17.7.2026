@@ -25,9 +25,9 @@ const VERSION = '1.0';
 const EDITIONS = [
     {
         id: 'developer', folder: `HRMS-Developer-v${VERSION}`, npmName: 'hrms-developer',
-        title: 'نسخة المطور', tagline: 'النظام الكامل + أدوات المطور + خادم التراخيص',
+        title: 'نسخة المطور', tagline: 'النظام الكامل + أداة المطور المستقلة + خادم التراخيص',
         entry: 'index.html', includeIndex: true, includePortal: true,
-        includeLicenseServer: true, includeDocs: true,
+        includeLicenseServer: true, includeDocs: true, includeDevConsole: true,
         env: 'HRMS_EDITION=developer\nHRMS_DEV_MODE=1\n',
     },
     {
@@ -89,7 +89,7 @@ npm run seed
 
 > ${ed.tagline}
 
-هذه النسخة **كاملة** وتشمل كل شيء + أدوات المطور.
+هذه النسخة **كاملة** وتشمل كل شيء + أداة المطور المستقلة.
 ${common}
 ---
 
@@ -97,16 +97,20 @@ ${common}
 
 | الأداة | أين |
 |---|---|
-| **💳 الزر الظاهر** في الشريط العلوي | لوحة الاشتراكات والتراخيص (إنشاء/تفعيل/إيقاف/تمديد/سجلات) |
-| **🔐 تفعيل المنتج** | الإعدادات ← بوابة التراخيص عن بُعد |
+| **👨‍💻 أداة المطور المستقلة** | \`3-OPEN-DEV-CONSOLE.bat\` (أو \`npm run dev-console\`) — لوحة الاشتراكات والتفعيل + متابعة العملاء، **كتطبيق منفصل تماماً عن نظام العميل** |
+| **🔐 تفعيل المنتج** | الإعدادات ← تفعيل المنتج / التحقق من الترخيص (تفعيل عن بُعد للعميل) |
 | **🛡️ خادم التراخيص** | مجلد \`license-server/\` — \`node genkeys.js\` ثم \`node server.js\` |
 | **📖 التوثيق** | مجلد \`docs/\` (التوقيع الرقمي + الترخيص) |
 
+> 🔒 **الفصل الأمني:** لوحة الاشتراكات والتفعيل **غير موجودة إطلاقاً** داخل نظام العميل
+> (لا واجهة ولا قنوات IPC) — تعمل من أداة المطور المستقلة فقط، ولا تُضمَّن في نسخ العملاء.
+
 وضع المطور **مفعّل مسبقاً** في هذه النسخة (\`HRMS_DEV_MODE=1\` في \`.env\`).
-يمكنك حماية الأداة بكود مطور من الزر نفسه (يُحفظ مشفراً).
+تطلب أداة المطور كود المطور عند الفتح (يُنشأ أول مرة — 6 أحرف على الأقل — ويُحفظ مشفراً).
 
 ## 📁 المحتويات
-- \`index.html\` — تطبيق الإدارة الكامل + \`Portal.html\` — بوابة الموظف
+- \`index.html\` — تطبيق الإدارة الكامل + \`Portal.html\` — بوابة الموظف (بلا لوحة اشتراكات)
+- \`dev-console/\` — **أداة المطور المستقلة** (الاشتراكات + التفعيل + متابعة العملاء)
 - \`license-server/\` — خادم التحقق من التراخيص (جاهز للنشر)
 - \`src/\` + \`prisma/\` — الواجهة الخلفية وقاعدة البيانات
 - \`.env\` — إعدادات النسخة (يُولَّد فيه سر JWT تلقائياً أول تشغيل)
@@ -127,7 +131,9 @@ ${common}
 - **🔐 تفعيل المنتج** (الإعدادات) — لتفعيل ترخيصك عبر خادم التراخيص الآمن
 - بوابة الموظف (\`Portal.html\`) لتجربة واجهة الموظفين
 
-> ⚠️ هذه النسخة **لا تحتوي** على لوحة التراخيص أو أدوات المطور — إدارة التراخيص تتم من المورّد (المطور) مباشرة.
+> ⚠️ هذه النسخة **لا تحتوي** على لوحة الاشتراكات أو أدوات المطور إطلاقاً —
+> لوحة الاشتراكات والتفعيل أداة منفصلة (dev-console) يملكها المورّد خارج هذا النظام،
+> وحتى لو نُسخت ملفاتها هنا فلن تعمل (حماية من 3 طبقات: نسخة المطور + كود المطور + قنوات IPC غير مسجلة).
 
 ## 🛡️ التفعيل
 بعد التسليم: الإعدادات ← **🔐 تفعيل المنتج** ← أدخل مفتاح الترخيص + عنوان خادم التراخيص.
@@ -156,7 +162,9 @@ function launcherScripts(ed) {
     const browser = `@echo off\r\nchcp 65001 >nul\r\necho ==========================================\r\necho   ${ed.title} - HRMS Pro (Browser)\r\necho ==========================================\r\nstart "" "${ed.entry}"\r\n`;
     const desktop = `@echo off\r\nchcp 65001 >nul\r\necho ==========================================\r\necho   ${ed.title} - HRMS Pro (Desktop)\r\necho ==========================================\r\nwhere node >nul 2>nul\r\nif errorlevel 1 (\r\n  echo [!] Node.js not found. Install Node.js 18+ from https://nodejs.org\r\n  pause\r\n  exit /b 1\r\n)\r\necho [*] Installing dependencies (first run only)...\r\ncall npm install --no-audit --no-fund\r\necho [*] Starting...\r\ncall npm start\r\npause\r\n`;
     const sh = `#!/bin/sh\n# ${ed.title} - HRMS Pro\ncd "$(dirname "$0")"\nif command -v node >/dev/null 2>&1; then\n  npm install --no-audit --no-fund && npm start\nelse\n  echo "[!] Node.js not found — open ${ed.entry} in a browser instead"\nfi\n`;
-    return { browser, desktop, sh };
+    // 👨‍💻 مشغّل أداة المطور المستقلة (نسخة المطور فقط)
+    const devConsole = `@echo off\r\nchcp 65001 >nul\r\necho ==========================================\r\necho   Developer Console - HRMS Pro\r\necho   (Subscriptions / Activation / Customers)\r\necho ==========================================\r\nwhere node >nul 2>nul\r\nif errorlevel 1 (\r\n  echo [!] Node.js not found. Install Node.js 18+ from https://nodejs.org\r\n  pause\r\n  exit /b 1\r\n)\r\necho [*] Installing dependencies (first run only)...\r\ncall npm install --no-audit --no-fund\r\necho [*] Starting Developer Console...\r\ncall npm run dev-console\r\npause\r\n`;
+    return { browser, desktop, sh, devConsole };
 }
 
 // ============================ البناء ============================
@@ -190,6 +198,8 @@ for (const ed of EDITIONS) {
     if (ed.includePortal) copy('Portal.html', dir);
     if (ed.includeLicenseServer) copy('license-server', dir);
     if (ed.includeDocs) copy('docs', dir);
+    // 👨‍💻 أداة المطور المستقلة — نسخة المطور فقط (مستثناة تماماً من نسخ العملاء)
+    if (ed.includeDevConsole) copy('dev-console', dir);
 
     // package.json باسم النسخة
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -205,6 +215,10 @@ for (const ed of EDITIONS) {
     fs.writeFileSync(path.join(dir, '1-OPEN-IN-BROWSER.bat'), l.browser);
     fs.writeFileSync(path.join(dir, '2-RUN-DESKTOP.bat'), l.desktop);
     fs.writeFileSync(path.join(dir, 'run.sh'), l.sh, { mode: 0o755 });
+    // 👨‍💻 مشغّل أداة المطور المستقلة — نسخة المطور فقط
+    if (ed.includeDevConsole) {
+        fs.writeFileSync(path.join(dir, '3-OPEN-DEV-CONSOLE.bat'), l.devConsole);
+    }
 
     // README النسخة
     fs.writeFileSync(path.join(dir, 'README.md'), readmeFor(ed), 'utf8');

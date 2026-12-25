@@ -188,3 +188,62 @@ describe('preload.js', () => {
         expect(typeof exposed.subscriptionsAPI.deleteLicense).toBe('function');
     });
 });
+
+describe('🔒 فصل قنوات الإدارة عن نظام العميل', () => {
+    const loadWithMock = (channels) => {
+        jest.resetModules();
+        // محاكاة كاملة لـ electron (نفس المصنع الأعلى) حتى لا تتأثر اختبارات preload اللاحقة
+        jest.doMock('electron', () => ({
+            __channels: channels,
+            ipcMain: { handle: jest.fn((ch) => channels.set(ch, (channels.get(ch) || 0) + 1)), on: jest.fn() },
+            contextBridge: { exposeInMainWorld: jest.fn() },
+            ipcRenderer: { invoke: jest.fn(async () => ({})), send: jest.fn(), on: jest.fn() },
+            app: {
+                getPath: jest.fn(() => require('os').tmpdir()),
+                getVersion: jest.fn(() => '7.0.0'),
+                whenReady: jest.fn(() => ({ then: jest.fn() })),
+                on: jest.fn()
+            },
+            BrowserWindow: jest.fn(),
+            dialog: { showMessageBox: jest.fn() },
+            Menu: { buildFromTemplate: jest.fn(), setApplicationMenu: jest.fn() }
+        }));
+    };
+
+    test('setupRemoteLicenseHandlers يسجّل قنوات التفعيل الثلاث فقط (بلا أي قناة إدارة)', () => {
+        const channels = new Map();
+        loadWithMock(channels);
+        const { setupRemoteLicenseHandlers } = require('../src/ipc/subscriptionIpcHandlers');
+        setupRemoteLicenseHandlers();
+        expect([...channels.keys()].sort()).toEqual([
+            'subscriptions:activateRemote', 'subscriptions:remoteState', 'subscriptions:verifyRemote'
+        ]);
+        // لا قناة إدارة واحدة
+        for (const ch of ['subscriptions:getState', 'subscriptions:createLicense', 'subscriptions:savePlans', 'subscriptions:delete']) {
+            expect(channels.has(ch)).toBe(false);
+        }
+    });
+
+    test('setupSettingsHandlers({includeDevTools:false}) لا يسجّل قنوات كود المطور', () => {
+        const channels = new Map();
+        loadWithMock(channels);
+        const { setupSettingsHandlers } = require('../src/ipc/settingsIpcHandlers');
+        setupSettingsHandlers({ includeDevTools: false });
+        expect(channels.has('app:devState')).toBe(false);
+        expect(channels.has('app:enableDevMode')).toBe(false);
+        // الإعدادات الأساسية تبقى
+        expect(channels.has('getSettings')).toBe(true);
+        expect(channels.has('saveSettings')).toBe(true);
+    });
+
+    test('الافتراضي يبقى شاملاً (أداة المطور + الاختبارات)', () => {
+        const channels = new Map();
+        loadWithMock(channels);
+        const { setupSettingsHandlers } = require('../src/ipc/settingsIpcHandlers');
+        const { setupSubscriptionHandlers } = require('../src/ipc/subscriptionIpcHandlers');
+        setupSettingsHandlers();
+        setupSubscriptionHandlers();
+        expect(channels.has('app:enableDevMode')).toBe(true);
+        expect(channels.has('subscriptions:createLicense')).toBe(true);
+    });
+});

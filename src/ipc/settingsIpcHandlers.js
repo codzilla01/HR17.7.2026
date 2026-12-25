@@ -5,7 +5,9 @@ const { isDevMode } = require('../config/env');
 // حقول الاشتراكات والتراخيص — لا تُكتب من نسخ العملاء (المطور فقط)
 const DEV_ONLY_SETTINGS = ['subscriptionTier', 'licenseServerUrl', 'licenseKey', 'licenseProof'];
 
-function setupSettingsHandlers() {
+function setupSettingsHandlers(options = {}) {
+    // أدوات المطور (devState/enableDevMode) — تُسجَّل في أداة المطور فقط (dev-console/)
+    const includeDevTools = options.includeDevTools !== false;
     const get = async () => await SettingsService.getSettings();
 
     const save = async (event, settings) => {
@@ -57,8 +59,11 @@ function setupSettingsHandlers() {
     // قنوات preload الجذري
     ipcMain.handle('getSettings', get);
     ipcMain.handle('saveSettings', save);
-    ipcMain.handle('app:devState', devState);
-    ipcMain.handle('app:enableDevMode', enableDevMode);
+    // أدوات المطور (devState/enableDevMode) — لأداة المطور المنفصلة فقط (dev-console/)
+    if (includeDevTools) {
+        ipcMain.handle('app:devState', devState);
+        ipcMain.handle('app:enableDevMode', enableDevMode);
+    }
 
     // قنوات اسماوية
     ipcMain.handle('settings:getSettings', get);
