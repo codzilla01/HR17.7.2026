@@ -15,7 +15,6 @@ describe('AuthService refresh-token lifecycle', () => {
 
   beforeEach(() => {
     tx = {
-      user: { findUnique: jest.fn() },
       refreshSession: {
         findUnique: jest.fn(),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
