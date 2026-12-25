@@ -20,7 +20,9 @@ const { setupAssetHandlers } = require('../ipc/assetIpcHandlers');
 const { setupDataHandlers } = require('../ipc/dataIpcHandlers');
 const { setupReportHandlers } = require('../ipc/reportIpcHandlers');
 const { setupAIHandlers } = require('../ipc/aiIpcHandlers');
-const { setupSubscriptionHandlers } = require('../ipc/subscriptionIpcHandlers');
+// ⚠️ نظام العميل يسجّل قنوات التفعيل عن بُعد فقط — لوحة الاشتراكات
+//    والتفعيل (الإدارة) منفصلة تماماً في أداة المطور (dev-console/)
+const { setupRemoteLicenseHandlers } = require('../ipc/subscriptionIpcHandlers');
 const { buildAppMenu } = require('./menu');
 
 // تهيئة جميع قنوات IPC مرة واحدة
@@ -32,13 +34,13 @@ function setupAllIpcHandlers() {
     setupPerformanceHandlers();
     setupRequestHandlers();
     setupNotificationHandlers();
-    setupSettingsHandlers();
+    setupSettingsHandlers({ includeDevTools: false }); // بلا أدوات مطور في نظام العميل
     setupTrainingHandlers();
     setupAssetHandlers();
     setupDataHandlers();
     setupReportHandlers();
     setupAIHandlers();
-    setupSubscriptionHandlers();
+    setupRemoteLicenseHandlers(); // تفعيل المنتج فقط — لا إدارة اشتراكات
 }
 
 function createWindow() {
