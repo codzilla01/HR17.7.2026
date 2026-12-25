@@ -111,7 +111,7 @@ describe('AuthService login', () => {
       get: jest.fn().mockReturnValue('10m'),
     };
     service = new AuthService(prisma, jwt, config);
-    jest.spyOn(bcrypt, 'compare').mockResolvedValue(true);
+    jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
   });
 
   afterEach(() => jest.restoreAllMocks());
