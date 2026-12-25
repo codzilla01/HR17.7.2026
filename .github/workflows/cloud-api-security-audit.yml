@@ -1,0 +1,39 @@
+name: Cloud API dependency security audit
+
+on:
+  push:
+    branches:
+      - security/prelaunch-auth-tenant-hardening
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloud-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve and lock Cloud API dependencies
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Generate machine-readable audit report
+        id: audit
+        continue-on-error: true
+        run: npm audit --json > npm-audit.json
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-api-npm-audit
+          path: cloud-api/npm-audit.json
+          retention-days: 7
+      - name: Fail on high or critical vulnerabilities
+        if: steps.audit.outcome == 'failure'
+        run: |
+          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log(JSON.stringify(v,null,2)); if ((v.high||0)+(v.critical||0)>0) process.exit(1)"
