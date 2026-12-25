@@ -1108,6 +1108,26 @@
                     <div class="panel-body" id="licensesTable"></div>
                 </div>
 
+                <!-- متابعة العملاء -->
+                <div class="panel" id="customersPanel">
+                    <div class="panel-header"><h2>👥 متابعة العملاء</h2>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <input type="text" id="custSearch" placeholder="🔍 بحث باسم العميل أو البريد..." oninput="renderCustomers()" style="padding:9px 12px;border:1px solid var(--border);border-radius:8px;min-width:180px;flex:1;">
+                            <select id="custFilter" onchange="renderCustomers()" style="padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);font-family:inherit;">
+                                <option value="all">كل العملاء</option>
+                                <option value="active">نشطون</option>
+                                <option value="expiring">ينتهون قريباً</option>
+                                <option value="expired">منتهون</option>
+                                <option value="suspended">موقوفون</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="panel-body">
+                        <div class="stats-grid" id="customersStats" style="margin-bottom:16px;"></div>
+                        <div id="customersTable"></div>
+                    </div>
+                </div>
+
                 <!-- سجل متابعة التفعيل -->
                 <div class="panel">
                     <div class="panel-header"><h2>📡 سجل متابعة التفعيل</h2></div>
@@ -2538,7 +2558,148 @@
             renderCurrentPlan(plan);
             renderPlans();
             renderLicenses();
+            renderCustomers();
             renderActivationLog();
+        }
+
+        // ==================== 👥 متابعة العملاء (تجميع التراخيص والنشاط لكل عميل) ====================
+        function buildCustomers() {
+            const licenses = subsState.licenses || [];
+            const logs = subsState.logs || [];
+            const byCompany = new Map();
+
+            for (const l of licenses) {
+                const key = String(l.company || '').trim().toLowerCase();
+                if (!key) continue;
+                if (!byCompany.has(key)) {
+                    byCompany.set(key, { company: l.company, email: '', licenses: [] });
+                }
+                const c = byCompany.get(key);
+                if (!c.email && l.email) c.email = l.email;
+                c.licenses.push(l);
+            }
+
+            return [...byCompany.values()].map((c) => {
+                const effOf = (l) => l.effectiveStatus || l.status;
+                const activeCount = c.licenses.filter((l) => effOf(l) === 'active').length;
+                const pendingCount = c.licenses.filter((l) => effOf(l) === 'pending').length;
+                const suspendedCount = c.licenses.filter((l) => effOf(l) === 'suspended').length;
+                const badCount = c.licenses.filter((l) => ['revoked', 'expired'].includes(effOf(l))).length;
+                const daysLeft = c.licenses.map((l) => l.daysLeft).filter((d) => typeof d === 'number' && d >= 0);
+                const minDays = daysLeft.length ? Math.min(...daysLeft) : null;
+
+                // آخر ظهور: أحدث تفعيل من التراخيص أو من السجل
+                let lastSeen = null;
+                for (const l of c.licenses) {
+                    if (l.lastActivation) {
+                        const t = new Date(l.lastActivation).getTime();
+                        if (!lastSeen || t > lastSeen) lastSeen = t;
+                    }
+                }
+                for (const lg of logs) {
+                    const t = new Date(lg.createdAt).getTime();
+                    const match = c.licenses.some((l) => l.key === lg.licenseKey)
+                        || String(lg.company || '').trim().toLowerCase() === String(c.company).trim().toLowerCase();
+                    if (match && t && (!lastSeen || t > lastSeen)) lastSeen = t;
+                }
+
+                // الحالة الإجمالية للعميل
+                let status;
+                if (activeCount > 0) status = (minDays !== null && minDays <= 30) ? 'expiring' : 'active';
+                else if (pendingCount > 0) status = 'pending';
+                else if (suspendedCount > 0 && badCount === 0) status = 'suspended';
+                else status = 'expired';
+
+                const devicesUsed = c.licenses.reduce((s, l) => s + (Number(l.devicesUsed) || 0), 0);
+                const maxDevices = c.licenses.reduce((s, l) => s + (Number(l.maxDevices) || 0), 0);
+                const plans = [...new Set(c.licenses.map((l) => (subsState.plans || []).find((p) => p.id === l.plan)?.name || l.plan))];
+
+                return {
+                    company: c.company, email: c.email, licenses: c.licenses,
+                    activeCount, pendingCount, total: c.licenses.length,
+                    status, minDays, lastSeen, devicesUsed, maxDevices, plans
+                };
+            }).sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+        }
+
+        function renderCustomers() {
+            const statsEl = document.getElementById('customersStats');
+            const tableEl = document.getElementById('customersTable');
+            if (!statsEl || !tableEl) return;
+
+            const all = buildCustomers();
+
+            // ---- بطاقات متابعة العملاء ----
+            const active = all.filter((c) => c.status === 'active').length;
+            const expiring = all.filter((c) => c.status === 'expiring').length;
+            const expired = all.filter((c) => c.status === 'expired').length;
+            const suspended = all.filter((c) => c.status === 'suspended').length;
+            const devicesTotal = all.reduce((s, c) => s + c.devicesUsed, 0);
+            statsEl.innerHTML = `
+            <div class="stat-card accent-blue"><div class="stat-icon blue">👥</div><div class="stat-info"><h3>${all.length}</h3><p>إجمالي العملاء</p></div></div>
+            <div class="stat-card accent-green"><div class="stat-icon green">✅</div><div class="stat-info"><h3>${active}</h3><p>عملاء نشطون</p></div></div>
+            <div class="stat-card accent-orange"><div class="stat-icon orange">⚠️</div><div class="stat-info"><h3>${expiring}</h3><p>ينتهون خلال 30 يوم</p></div></div>
+            <div class="stat-card accent-red"><div class="stat-icon red">🔒</div><div class="stat-info"><h3>${expired + suspended}</h3><p>منتهون / موقوفون</p></div></div>
+            <div class="stat-card accent-purple"><div class="stat-icon purple">💻</div><div class="stat-info"><h3>${devicesTotal}</h3><p>أجهزة مفعّلة</p></div></div>`;
+
+            // ---- البحث والتصفية ----
+            const search = (document.getElementById('custSearch')?.value || '').trim().toLowerCase();
+            const filter = document.getElementById('custFilter')?.value || 'all';
+            let list = all;
+            if (search) {
+                list = list.filter((c) =>
+                    String(c.company).toLowerCase().includes(search) ||
+                    String(c.email || '').toLowerCase().includes(search));
+            }
+            if (filter !== 'all') list = list.filter((c) => c.status === filter);
+
+            if (!list.length) {
+                tableEl.innerHTML = '<p style="text-align:center;color:var(--gray-500);padding:20px;">لا يوجد عملاء مطابقون</p>';
+                return;
+            }
+
+            const statusMeta = {
+                active:    { ar: 'نشط', cls: 'success' },
+                expiring:  { ar: 'ينتهي قريباً', cls: 'warning' },
+                pending:   { ar: 'بانتظار التفعيل', cls: 'warning' },
+                suspended: { ar: 'موقوف', cls: 'danger' },
+                expired:   { ar: 'منتهٍ', cls: 'danger' }
+            };
+
+            tableEl.innerHTML = `
+            <div style="overflow-x:auto;">
+            <table class="data-table">
+                <thead><tr>
+                    <th>العميل</th><th>التواصل</th><th>الباقة</th><th>التراخيص</th><th>الأجهزة</th><th>آخر ظهور</th><th>الانتهاء</th><th>الحالة</th><th>إجراءات</th>
+                </tr></thead>
+                <tbody>
+                ${list.map((c) => {
+                    const meta = statusMeta[c.status] || { ar: c.status, cls: 'info' };
+                    const daysText = c.minDays === null ? '—'
+                        : c.minDays > 0 ? `متبقٍ ${c.minDays} يوم`
+                            : c.minDays === 0 ? 'ينتهي اليوم' : 'منتهٍ';
+                    const daysStyle = c.minDays !== null && c.minDays <= 30 ? 'color:var(--danger);font-weight:700;' : '';
+                    const lastSeen = c.lastSeen ? new Date(c.lastSeen).toLocaleString('ar-EG') : 'لم يظهر بعد';
+                    const firstLicense = c.licenses[0];
+                    return `<tr>
+                        <td><strong>${subsEsc(c.company)}</strong></td>
+                        <td>${c.email ? `<a href="mailto:${subsEsc(c.email)}" style="color:var(--primary-blue);direction:ltr;display:inline-block;">${subsEsc(c.email)}</a>` : '<span style="color:var(--gray-500);">—</span>'}</td>
+                        <td style="font-size:12px;">${c.plans.map(subsEsc).join('<br>')}</td>
+                        <td>${c.activeCount} نشط / ${c.total}</td>
+                        <td>${c.devicesUsed}/${c.maxDevices}</td>
+                        <td style="font-size:12px;">${lastSeen}</td>
+                        <td style="font-size:12px;${daysStyle}">${daysText}</td>
+                        <td><span class="badge ${meta.cls}">${meta.ar}</span></td>
+                        <td style="white-space:nowrap;">
+                            ${c.email ? `<button class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;" onclick="window.location.href='mailto:${subsEsc(c.email)}'" title="مراسلة">✉️</button>` : ''}
+                            <button class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;" onclick="copySubsKey('${subsEsc(firstLicense.key)}')" title="نسخ مفتاح الترخيص">📋</button>
+                            <button class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;" onclick="licenseAction(${firstLicense.id},'extend')" title="تمديد 30 يوم">➕</button>
+                            <button class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;" onclick="openLicenseModal(${firstLicense.id})" title="تعديل">✏️</button>
+                        </td>
+                    </tr>`;
+                }).join('')}
+                </tbody>
+            </table></div>`;
         }
 
         function renderCurrentPlan(plan) {
@@ -2985,6 +3146,7 @@
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="button" class="btn btn-primary btn-sm" onclick="closeModal();showPage('subscriptions');">🗂️ فتح لوحة إدارة التراخيص</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal();showPage('subscriptions');setTimeout(()=>document.getElementById('customersPanel')?.scrollIntoView({behavior:'smooth'}),150);">👥 متابعة العملاء</button>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal();openLicenseModal();">➕ إصدار ترخيص جديد</button>
                     </div>
                 </div>` : '';
