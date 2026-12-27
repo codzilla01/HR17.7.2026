@@ -942,6 +942,43 @@
             .mrhr-panel { height: 58vh; bottom: 70px; }
             .mrhr-bubble { font-size: 12px; padding: 10px 14px; }
         }
+    
+        /* ===== UI/UX polish layer ===== */
+        :root { --radius: 10px; --radius-lg: 16px; --elev-1: 0 1px 2px rgba(15,23,42,.06), 0 4px 14px -6px rgba(15,23,42,.10); --elev-2: 0 18px 44px -18px rgba(15,23,42,.28); --ring: 0 0 0 3px rgba(37,99,235,.22); }
+        body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; line-height: 1.6; }
+        :focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 2px; }
+        .login-container { background: radial-gradient(900px 500px at 85% -10%, rgba(37,99,235,.14), transparent 60%), radial-gradient(700px 420px at 0% 110%, rgba(16,185,129,.12), transparent 60%), var(--bg-body); }
+        .login-card { border-radius: 22px; box-shadow: var(--elev-2); border: 1px solid var(--border); animation: ux-in .35s ease both; }
+        .form-group label { font-weight: 700; }
+        .form-group input, .form-group select, .form-group textarea { min-height: 44px; border-radius: var(--radius); transition: border-color .18s, box-shadow .18s, background .18s; }
+        .form-group input:hover, .form-group select:hover, .form-group textarea:hover { border-color: #b6c2d4; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary-blue); box-shadow: var(--ring); outline: none; }
+        .btn, .btn-primary, .btn-blue, .btn-green, .logout-btn, .btn-logout { min-height: 40px; border-radius: var(--radius); font-weight: 700; transition: transform .12s, box-shadow .18s, filter .18s; }
+        .btn:hover, .btn-primary:hover, .btn-blue:hover, .btn-green:hover { transform: translateY(-1px); box-shadow: var(--elev-1); filter: brightness(1.04); }
+        .btn:active, .btn-primary:active { transform: translateY(0); box-shadow: none; }
+        .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-sm { min-height: 32px; }
+        .sidebar-nav a { margin: 2px 10px; border-radius: var(--radius); min-height: 44px; transition: background .18s, color .18s; }
+        .sidebar-nav a.active { background: linear-gradient(90deg, rgba(37,99,235,.06), rgba(37,99,235,.14)); color: var(--primary-blue-dark); font-weight: 800; }
+        .panel, .stat-card, .profile-card, .chart-row > div { border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--elev-1); }
+        .panel { overflow: hidden; }
+        .panel-header { min-height: 56px; }
+        .stat-card { transition: transform .18s, box-shadow .18s; }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: var(--elev-2); }
+        .stat-card .value, .stat-info h3 { font-variant-numeric: tabular-nums; }
+        table { border-collapse: separate; border-spacing: 0; }
+        table th { font-size: .8rem; font-weight: 800; color: #64748b; background: #f8fafc; white-space: nowrap; }
+        table th, table td { padding-block: 12px; border-bottom: 1px solid var(--border); }
+        table tbody tr { transition: background .15s; }
+        table tbody tr:hover { background: #f5f8ff; }
+        table tbody tr:last-child td { border-bottom: 0; }
+        table tbody:empty::after { content: "لا توجد بيانات بعد"; display: table-cell; padding: 28px; color: #94a3b8; }
+        .badge { border-radius: 999px; padding: 3px 11px; font-weight: 700; }
+        .modal-content, .modal-box, .modal > div { border-radius: var(--radius-lg); box-shadow: var(--elev-2); animation: ux-in .22s ease both; }
+        .tab-btn { min-height: 42px; border-radius: var(--radius); transition: background .18s, color .18s; }
+        @keyframes ux-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        @media (max-width: 720px) { .panel-body { overflow-x: auto; } .form-row { grid-template-columns: 1fr !important; } .topbar { flex-wrap: wrap; gap: 8px; } }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     </style>
 </head>
 <body>
