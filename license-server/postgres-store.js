@@ -1,7 +1,5 @@
 'use strict';
 
-const { Pool } = require('pg');
-
 function mapLicense(row) {
   if (!row) return null;
   return {
@@ -15,13 +13,18 @@ class PostgresLicenseStore {
   constructor(options = {}) {
     const connectionString = options.connectionString || process.env.DATABASE_URL;
     if (!connectionString) throw new Error('DATABASE_URL is required');
-    this.pool = options.pool || new Pool({
-      connectionString,
-      max: Number(options.max || process.env.PG_POOL_MAX || 10),
-      idleTimeoutMillis: Number(process.env.PG_IDLE_TIMEOUT_MS || 30000),
-      connectionTimeoutMillis: Number(process.env.PG_CONNECTION_TIMEOUT_MS || 10000),
-      ssl: options.ssl,
-    });
+    if (options.pool) {
+      this.pool = options.pool;
+    } else {
+      const { Pool } = require('pg');
+      this.pool = new Pool({
+        connectionString,
+        max: Number(options.max || process.env.PG_POOL_MAX || 10),
+        idleTimeoutMillis: Number(process.env.PG_IDLE_TIMEOUT_MS || 30000),
+        connectionTimeoutMillis: Number(process.env.PG_CONNECTION_TIMEOUT_MS || 10000),
+        ssl: options.ssl,
+      });
+    }
   }
 
   async health() { await this.pool.query('SELECT 1'); return true; }
