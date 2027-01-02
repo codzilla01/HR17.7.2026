@@ -12,7 +12,8 @@ const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve:
 const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
 const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
 
-let app, base, tmpDir;\n
+let app, base, tmpDir;
+
 class MemoryLicenseStore {
   constructor() { this.licenses = new Map(); this.devices = new Map(); this.events = []; this.nextId = 1; }
   async health() { return true; }
@@ -92,7 +93,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
     await new Promise((resolve) => app.server.close(resolve));
-    await app.close();\n    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
+    await app.close();
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
 });
 
 async function api(p, body, token) {
