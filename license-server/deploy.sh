@@ -24,6 +24,12 @@ if ! grep -q '^ADMIN_API_KEY=.' "$ENV_FILE"; then
   exit 1
 fi
 
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+  echo "Node.js 22+ and npm are required; install them before running this script." >&2
+  exit 1
+fi
+(cd "$ROOT" && npm install --omit=dev --no-audit --no-fund)
+
 chmod 600 "$ENV_FILE" "$KEY_FILE"
 cat > /etc/systemd/system/hrms-license.service <<EOF
 [Unit]
