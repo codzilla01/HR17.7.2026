@@ -41,7 +41,7 @@ Do not expose this schema through the Supabase Data API. Do not grant access to 
 
 ```bash
 cd license-server
-npm ci
+npm install
 # Configure DATABASE_URL, ADMIN_API_KEY and SIGNING_KEY_FILE in the environment.
 node server.js
 ```
