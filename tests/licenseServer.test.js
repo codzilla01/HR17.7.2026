@@ -12,7 +12,70 @@ const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve:
 const privPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
 const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
 
-let app, base, tmpDir;
+let app, base, tmpDir;\n
+class MemoryLicenseStore {
+  constructor() { this.licenses = new Map(); this.devices = new Map(); this.events = []; this.nextId = 1; }
+  async health() { return true; }
+  async close() {}
+  async getLicense(key) { return this.licenses.get(key) || null; }
+  async createLicense(data) {
+    if (this.licenses.has(data.licenseKey)) { const error = new Error('duplicate'); error.code = '23505'; throw error; }
+    const row = { ...data, createdAt: new Date(), lastActivity: null };
+    this.licenses.set(data.licenseKey, row);
+    return row;
+  }
+  async listLicenses() {
+    return [...this.licenses.values()].map((license) => ({
+      ...license, devices: [...this.devices.values()].filter((d) => d.licenseKey === license.licenseKey).map((d) => d.pcId),
+    }));
+  }
+  async insertEvent(_client, licenseKey, pcId, action, detail, ip) {
+    this.events.unshift({ id: this.nextId++, licenseKey, pcId, action, detail, ip, at: new Date().toISOString() });
+  }
+  async listEvents(limit) { return this.events.slice(0, limit); }
+  async patchLicense(key, patch, resetDevices, detail, ip) {
+    const current = this.licenses.get(key);
+    if (!current) return null;
+    const updated = { ...current, ...patch };
+    this.licenses.set(key, updated);
+    if (resetDevices) for (const [id, device] of this.devices) if (device.licenseKey === key) this.devices.delete(id);
+    await this.insertEvent(null, key, '-', 'patch', detail, ip);
+    return updated;
+  }
+  async activate(key, pcId, appVersion, ip) {
+    const license = this.licenses.get(key);
+    if (!license) { await this.insertEvent(null,key,pcId,'activate_denied','not_found',ip); return { error:'not_found' }; }
+    if (!['active','pending','expiring'].includes(license.status)) return { error:license.status, license };
+    if (license.expiresAt && new Date(license.expiresAt).getTime() < Date.now()) return { error:'expired', license };
+    const id = key + ':' + pcId;
+    const existing = this.devices.has(id);
+    const count = [...this.devices.values()].filter((d) => d.licenseKey === key).length;
+    if (!existing && count >= license.seats) return { error:'seats_full', license };
+    this.devices.set(id, { licenseKey:key, pcId, appVersion, lastSeen:new Date() });
+    const updated = { ...license, status:license.status === 'pending' ? 'active' : license.status, lastActivity:new Date() };
+    this.licenses.set(key, updated);
+    await this.insertEvent(null,key,pcId,'activate',existing ? 're-activate' : 'new-device',ip);
+    return { license:updated, already:existing };
+  }
+  async verify(key, pcId, ip) {
+    const license = this.licenses.get(key);
+    if (!license) return { error:'not_found' };
+    if (!['active','pending','expiring'].includes(license.status)) return { error:license.status, license };
+    if (license.expiresAt && new Date(license.expiresAt).getTime() < Date.now()) return { error:'expired', license };
+    const id = key + ':' + pcId;
+    if (!this.devices.has(id)) return { error:'not_activated', license };
+    this.devices.get(id).lastSeen = new Date();
+    const updated = { ...license, lastActivity:new Date() };
+    this.licenses.set(key, updated);
+    await this.insertEvent(null,key,pcId,'verify','ok',ip);
+    return { license:updated };
+  }
+  async deactivate(key, pcId, ip) {
+    this.devices.delete(key + ':' + pcId);
+    await this.insertEvent(null,key,pcId,'deactivate','',ip);
+  }
+}
+
 
 beforeAll(async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hrms-lsrv-'));
@@ -29,7 +92,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
     await new Promise((resolve) => app.server.close(resolve));
-    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
+    await app.close();\n    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
 });
 
 async function api(p, body, token) {
