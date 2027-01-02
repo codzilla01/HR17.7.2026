@@ -158,7 +158,7 @@ function createServer(options = {}) {
         if (result.error) {
           const failure = result.error === 'not_activated'
             ? { ok: false, error: 'not_activated', message: 'الجهاز غير مفعَّل — أعد التفعيل' }
-            : licenseGate(null);
+            : licenseGate(result.license || null);
           return send(res, 403, failure, req);
         }
         const current = result.license;
