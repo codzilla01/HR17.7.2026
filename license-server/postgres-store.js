@@ -171,7 +171,7 @@ class PostgresLicenseStore {
     try {
       await client.query('BEGIN');
       const result = await client.query(
-        'SELECT * FROM hrms_license.licenses WHERE license_key = $1 FOR SHARE', [licenseKey]);
+        'SELECT * FROM hrms_license.licenses WHERE license_key = $1 FOR UPDATE', [licenseKey]);
       const license = mapLicense(result.rows[0]);
       if (!license) {
         await this.insertEvent(client, licenseKey, pcId, 'verify_denied', 'not_found', ip);
