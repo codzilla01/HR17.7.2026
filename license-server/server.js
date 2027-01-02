@@ -229,6 +229,7 @@ function createServer(options = {}) {
           if (body.resetDevices !== undefined && typeof body.resetDevices !== 'boolean') return send(res, 400, { ok: false, error: 'invalid_reset', message: 'قيمة resetDevices غير صالحة' }, req);
           if (body.resetDevices) changes.push('devices-reset');
           const updated = await store.patchLicense(licenseKey, patch, Boolean(body.resetDevices), changes.join(','), ip);
+          if (!updated) return send(res, 404, { ok: false, error: 'not_found', message: 'الترخيص غير موجود' }, req);
           return send(res, 200, { ok: true, license: updated }, req);
         }
         if (route === '/api/v1/admin/log' && req.method === 'GET') {
