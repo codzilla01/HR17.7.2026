@@ -1,3 +1,13 @@
+-- Provision a non-login privilege role. Create a separate LOGIN role manually
+-- with a strong secret and grant it membership in hrms_license_api.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hrms_license_api') THEN
+    CREATE ROLE hrms_license_api NOLOGIN NOSUPERUSER NOBYPASSRLS;
+  END IF;
+END
+$$;
+
 -- HRMS License Service: isolated Supabase schema.
 -- REVIEW ONLY: this migration is intentionally not executed by this change.
 -- Apply only after reviewing the SQL and creating a restricted login role.
