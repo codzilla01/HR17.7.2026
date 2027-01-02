@@ -79,6 +79,8 @@ class PostgresLicenseStore {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      const locked = await client.query('SELECT license_key FROM hrms_license.licenses WHERE license_key = $1 FOR UPDATE', [licenseKey]);
+      if (!locked.rowCount) { await client.query('ROLLBACK'); return null; }
       const current = await this.getLicense(licenseKey, client);
       if (!current) { await client.query('ROLLBACK'); return null; }
       const updated = await this.updateLicense(licenseKey, patch, client);
