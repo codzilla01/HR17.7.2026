@@ -80,3 +80,7 @@ Compose binds the service to localhost; expose it through a TLS reverse proxy. K
 - Keep the original SQLite database and current ECDSA keypair as rollback material.
 - Rate limiting in this API version is process-local; distributed PostgreSQL-backed rate limiting is a separate required hardening step before multi-instance production.
 - Run API contract tests and a real PostgreSQL concurrency/RLS integration suite before cutover.
+
+## Vercel Preview
+
+The `api/[...path].js` entrypoint adapts the existing HTTP API to Vercel Functions. Configure the Vercel project root directory as `license-server` and provide `DATABASE_URL`, `ADMIN_API_KEY`, and the unchanged existing ECDSA PEM key as the sensitive `SIGNING_PRIVATE_KEY` environment variable. The serverless adapter uses `/tmp` only for runtime scratch space; persistent license data stays in PostgreSQL. Do not deploy until the `hrms_license` schema and restricted database login are provisioned and verified. Keep the Preview project separate from the production project.
