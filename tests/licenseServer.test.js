@@ -81,7 +81,7 @@ beforeAll(async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hrms-lsrv-'));
     app = createServer({
         dataDir: tmpDir,
-        dbFile: path.join(tmpDir, 'licenses.db'),
+        store: new MemoryLicenseStore(),
         privateKeyPem: privPem,
         adminApiKey: 'test-admin-key',
         graceDays: 7,
