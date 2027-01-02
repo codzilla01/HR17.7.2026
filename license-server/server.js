@@ -50,7 +50,8 @@ function createServer(options = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   const keyFile = options.signingKeyFile || process.env.SIGNING_KEY_FILE || path.join(dataDir, 'private.pem');
   const graceDays = Number(options.graceDays ?? process.env.GRACE_DAYS ?? 7);
-  const privateKeyPem = options.privateKeyPem || (fs.existsSync(keyFile) ? fs.readFileSync(keyFile, 'utf8') : null);
+  const envPrivateKey = process.env.SIGNING_PRIVATE_KEY ? process.env.SIGNING_PRIVATE_KEY.replace(/\\n/g, '\n') : null;
+  const privateKeyPem = options.privateKeyPem || envPrivateKey || (fs.existsSync(keyFile) ? fs.readFileSync(keyFile, 'utf8') : null);
   if (!privateKeyPem) throw new Error(`المفتاح الخاص غير موجود: ${keyFile}`);
   const publicKeyPem = options.publicKeyPem || crypto.createPublicKey(privateKeyPem).export({ type: 'spki', format: 'pem' });
 
